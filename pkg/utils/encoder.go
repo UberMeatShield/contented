@@ -16,7 +16,6 @@ import (
 
 	"github.com/disintegration/imaging"
 	"github.com/tidwall/gjson"
-	ffmpeg "github.com/u2takey/ffmpeg-go"
 	"github.com/vitali-fedulov/images4"
 )
 
@@ -83,7 +82,7 @@ func IsValidVideo(srcFile string) (string, int64, error, string) {
 
 // Expand this into something that can trim down the video info to the little bits we care about
 func GetVideoInfo(srcFile string) (string, error) {
-	return ffmpeg.Probe(srcFile)
+	return ProbeVideo(srcFile)
 }
 
 /**
@@ -186,24 +185,17 @@ func ConvertVideoToH265(srcFile string, dstFile string) (string, error, bool) {
 	//	-hwaccel cuvid
 	//	-hwaccel_output_format cuda
 	//	-c:v hevc_nvenc -preset slow -movflags faststart output.mp4
-	// Might need a new version of the ffmpeg-go library
 
 	var encode_err error
 	if cfg.CodecForConversion == "hevc_nvenc" {
-		kwArgs := ffmpeg.KwArgs{"c:v": cfg.CodecForConversion, "tag:v": "hvc1", "preset": "slow", "movflags": "faststart"}
-
-		encode_err = ffmpeg.Input(srcFile).
-			Output(dstFile, kwArgs).
-			GlobalArgs("-hwaccel", "cuda").
-			GlobalArgs("-hwaccel_device", fmt.Sprintf("%d", 0)).
-			GlobalArgs("-hwaccel_output_format", "cuda").
-			GlobalArgs("-loglevel", "quiet").
-			OverWriteOutput().ErrorToStdOut().Run()
+		// TODO: hwaccel is an input option, so ffmpeg ignores it after the output file. To decode
+		// on the GPU it has to be before -i, which needs testing on a machine with an nvidia card.
+		encode_err = RunFfmpeg(nil, "-i", srcFile,
+			"-c:v", cfg.CodecForConversion, "-movflags", "faststart", "-preset", "slow", "-tag:v", "hvc1", dstFile,
+			"-hwaccel", "cuda", "-hwaccel_device", "0", "-hwaccel_output_format", "cuda", "-loglevel", "error", "-y")
 	} else {
-		encode_err = ffmpeg.Input(srcFile).
-			Output(dstFile, ffmpeg.KwArgs{"c:v": cfg.CodecForConversion, "tag:v": "hvc1"}).
-			GlobalArgs("-loglevel", "quiet").
-			OverWriteOutput().ErrorToStdOut().Run()
+		encode_err = RunFfmpeg(nil, "-i", srcFile,
+			"-c:v", cfg.CodecForConversion, "-tag:v", "hvc1", dstFile, "-loglevel", "error", "-y")
 	}
 
 	if encode_err != nil {

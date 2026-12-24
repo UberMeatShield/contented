@@ -10,7 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/tidwall/gjson"
-	ffmpeg "github.com/u2takey/ffmpeg-go"
 )
 
 func nukeFile(dstFile string) {
@@ -69,7 +68,7 @@ func Test_VideoEncoding(t *testing.T) {
 		t.Errorf("It should have encoded but something went wrong: %s, err: %s", msg, err)
 	}
 
-	vidInfo, err := ffmpeg.Probe(dstFile)
+	vidInfo, err := ProbeVideo(dstFile)
 	assert.NoError(t, err, fmt.Sprintf("Failed to probe dstFile %s", dstFile))
 
 	totalTimeSrc, _, _ := GetTotalVideoLength(srcFile)
