@@ -5,6 +5,7 @@ import (
 	"contented/pkg/config"
 	"contented/pkg/models"
 	"log"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -24,7 +25,20 @@ func main() {
 	actions.GinApp(r)
 
 	actions.SetupContented(r, "", 0, 0)
-	if err := r.Run(); err != nil {
+	if err := r.Run(listenAddr()); err != nil {
 		log.Fatalf("Crashed out %s", err)
 	}
+}
+
+// ADDR may be a host (`0.0.0.0`), a host:port, or `:8080`. Default is `:8080`.
+func listenAddr() string {
+	addr := config.GetEnvString("ADDR", "")
+	port := config.GetEnvString("PORT", "8080")
+	if addr == "" {
+		return ":" + port
+	}
+	if strings.Contains(addr, ":") {
+		return addr
+	}
+	return addr + ":" + port
 }

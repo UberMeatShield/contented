@@ -4,6 +4,7 @@ import (
 	"contented/pkg/config"
 	"contented/pkg/managers"
 	"contented/pkg/models"
+	"contented/pkg/utils"
 	"flag"
 	"fmt"
 	"net/url"
@@ -13,14 +14,9 @@ import (
 )
 
 func main() {
-	// Use the env setup (make it possible to pass env location?)
-	actionFlag := flag.String("action", "help", "Directory where we search for content")
+	actionFlag := flag.String("action", "help", "Script action: reset, populate, preview, encode, tags, duplicates")
 	flag.Parse()
 
-	//dirDefault := utils.GetEnvString("DIR", "")
-	//dirFlag := flag.String("dir", dirDefault, "Directory where we search for content")
-	//fmt.Printf("Reading %s the directory paths %s", *actionFlag, *dirFlag)
-	// A set of actions that require the DB operations
 	action := *actionFlag
 	switch action {
 	case "reset":
@@ -36,60 +32,80 @@ func main() {
 	case "duplicates":
 		duplicates(CreateScriptManager())
 	default:
-		// TODO: Print the arg options
-		fmt.Printf("Bit on the ugly side compared to grifts but less code")
+		fmt.Printf("Usage: --action reset|populate|preview|encode|tags|duplicates\n")
 	}
-	// Should bail if things fail
 }
 
-func CreateScriptManager() managers.ContentManager {
+func loadScriptConfig() config.DirConfigEntry {
 	cfg := config.GetCfgDefaults()
 	config.InitConfigEnvy(&cfg)
 	config.SetCfg(cfg)
+	return cfg
+}
 
-	//TODO: Override with various flags and arguments
+func CreateScriptManager() managers.ContentManager {
+	cfg := loadScriptConfig()
+
 	get_params := func() *url.Values {
 		return &url.Values{}
 	}
 	get_connection := func() *gorm.DB {
+		if !cfg.UseDatabase {
+			return nil
+		}
 		return models.InitGorm(false)
+	}
+	if !cfg.UseDatabase {
+		utils.InitializeMemory(cfg.Dir)
 	}
 	return managers.CreateManager(&cfg, get_connection, get_params)
 }
 
 func reset() {
-	models.RebuildDatabase("development")
+	cfg := loadScriptConfig()
+	if !cfg.UseDatabase {
+		fmt.Printf("Memory mode does not use a database; nothing to reset\n")
+		return
+	}
+	env := config.GetEnvString("GO_ENV", "development")
+	models.RebuildDatabase(env)
 }
 
 func populate(man managers.ContentManager) error {
 	cfg := man.GetCfg()
-	// Clean out the current DB setup then builds a new one
-	fmt.Printf("Manager setup and attempting to read from %s", cfg.Dir)
+	fmt.Printf("Manager setup and attempting to read from %s\n", cfg.Dir)
+	if !cfg.UseDatabase {
+		utils.InitializeMemory(cfg.Dir)
+		return nil
+	}
 	return managers.CreateInitialStructure(cfg)
 }
 
 func preview(man managers.ContentManager) error {
 	cfg := man.GetCfg()
-	fmt.Printf("Creating previews under %s", cfg.Dir)
+	fmt.Printf("Creating previews under %s\n", cfg.Dir)
 	return managers.CreateAllPreviews(man)
 }
 
 func encode(man managers.ContentManager) error {
 	cfg := man.GetCfg()
-	fmt.Printf("Encoding task started %s", cfg.Dir)
+	fmt.Printf("Encoding task started %s\n", cfg.Dir)
 	return managers.EncodeVideos(man)
 }
 
 func tags(man managers.ContentManager) error {
 	cfg := man.GetCfg()
-	fmt.Printf("Attempting to create tags from file %s", cfg.TagFile)
-	tags, err := managers.CreateTagsFromFile(man)
-	if tags != nil {
-		fmt.Printf("Created a set of tags %d", len(*tags))
+	fmt.Printf("Attempting to create tags from file %s\n", cfg.TagFile)
+	created, err := managers.CreateTagsFromFile(man)
+	if created != nil {
+		fmt.Printf("Created a set of tags %d\n", len(*created))
 	}
-	tErr := managers.AssignTagsAndUpdate(man, *tags)
+	if created == nil {
+		return err
+	}
+	tErr := managers.AssignTagsAndUpdate(man, *created)
 	if tErr != nil {
-		fmt.Printf("Failed to assign tags %s", tErr)
+		fmt.Printf("Failed to assign tags %s\n", tErr)
 	}
 	return err
 }
@@ -97,12 +113,12 @@ func tags(man managers.ContentManager) error {
 func duplicates(man managers.ContentManager) error {
 	dupes, err := managers.FindDuplicateVideos(man)
 	if len(dupes) > 0 {
-		fmt.Printf("Found some duplicates")
+		fmt.Printf("Found some duplicates\n")
 		dupeFile := models.GetEnvString("DUPE_FILE", "./duplicates.txt")
 		if dupeFile != "" {
 			fi, err := os.Create(dupeFile)
 			if err != nil {
-				fmt.Printf("Error creating duplicate output file %s", dupeFile)
+				fmt.Printf("Error creating duplicate output file %s\n", dupeFile)
 				panic(err)
 			}
 			defer fi.Close()
@@ -112,14 +128,14 @@ func duplicates(man managers.ContentManager) error {
 			fmt.Printf("Wrote duplicate information to %s\n", dupeFile)
 		} else {
 			for _, dupe := range dupes {
-				fmt.Printf("DUPLICATE FOUND %s", dupe.FqPath)
+				fmt.Printf("DUPLICATE FOUND %s\n", dupe.FqPath)
 			}
 		}
 	} else {
-		fmt.Printf("No Duplicates were found.")
+		fmt.Printf("No Duplicates were found.\n")
 	}
 	if err != nil {
-		fmt.Printf("There were errors finding dupes %s", err)
+		fmt.Printf("There were errors finding dupes %s\n", err)
 	}
 	return err
 }

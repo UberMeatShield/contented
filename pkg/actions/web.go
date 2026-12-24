@@ -45,9 +45,7 @@ func (t SearchContainersResult) String() string {
 func SetupContented(r *gin.Engine, contentDir string, numToPreview int64, limit int) {
 	cfg := config.GetCfg()
 
-	// Initialize workers that will listen for encoding tasks (GoBuffalo has some Gin does not)
-	log.Printf("TODO: The job processors are busted without GoBuffalo")
-	SetupWorkers()
+	// Workers are started by GinApp / the test router so they are not started twice.
 
 	// If we are not using databases load up the memory view
 	if !cfg.UseDatabase {

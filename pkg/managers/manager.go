@@ -388,12 +388,23 @@ func ContextToContainerQuery(params *url.Values, cfg *config.DirConfigEntry) Con
 	return sReq
 }
 
-// Should this check if it is single non-array thing and then make it an array?
+// Accepts a JSON array (`["a","b"]`) or a comma-separated list (`a,b`).
+// The Angular client currently sends comma-separated tags.
 func GetTagsFromParam(val string) ([]string, error) {
 	tags := []string{}
-	if val != "" {
-		err := json.Unmarshal([]byte(val), &tags)
+	if val == "" {
+		return tags, nil
+	}
+	trimmed := strings.TrimSpace(val)
+	if strings.HasPrefix(trimmed, "[") {
+		err := json.Unmarshal([]byte(trimmed), &tags)
 		return tags, err
+	}
+	for _, part := range strings.Split(trimmed, ",") {
+		tag := strings.TrimSpace(part)
+		if tag != "" {
+			tags = append(tags, tag)
+		}
 	}
 	return tags, nil
 }

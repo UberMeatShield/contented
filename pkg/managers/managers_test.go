@@ -32,6 +32,20 @@ func GetManagerTestSuite(cfg *config.DirConfigEntry) ContentManager {
 	return CreateManager(cfg, get_conn, get_params)
 }
 
+func TestGetTagsFromParam(t *testing.T) {
+	jsonTags, jsonErr := GetTagsFromParam(`["A","B"]`)
+	assert.NoError(t, jsonErr)
+	assert.Equal(t, []string{"A", "B"}, jsonTags)
+
+	csvTags, csvErr := GetTagsFromParam("A, B")
+	assert.NoError(t, csvErr)
+	assert.Equal(t, []string{"A", "B"}, csvTags)
+
+	empty, emptyErr := GetTagsFromParam("")
+	assert.NoError(t, emptyErr)
+	assert.Empty(t, empty)
+}
+
 // Called by the various manager tests
 func ManagersTagSearchValidation(t *testing.T, man ContentManager) {
 	assert.NoError(t, man.CreateTag(&models.Tag{ID: "A"}))

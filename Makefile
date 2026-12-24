@@ -9,7 +9,7 @@ GOARCH ?= arm64
 # Golang and yarn need to be on the system. They will do the rest
 .PHONY: install
 install:
-	go get contented
+	go mod download
 	yarn install
 
 # This should be the most common development experience (but a little awkward based on docker)
@@ -17,9 +17,10 @@ install:
 setup:
 	make db-reset
 	make tags
-	make db-seed
+	make db-populate
 	make preview
 	make typescript
+	make monaco-copy
 	make dev
 
 # Build the container that can run the application using Gorm, Gin and defaulting to memory DB 
@@ -32,16 +33,22 @@ build:
 dev:
 	export DIR=$(DIR) TAG_FILE=$(TAG_FILE) && go run cmd/app/main.go
 
-# I would rather use gotestsum, but buffalo does a bunch of DB setup that doesn't play
-# nice with go test or gotestsum. Or potentially my tests need some saner / better init
-# data around the environment? Should probably move preview into it's own package with how 
-# damn slow ffmpeg seek screen tests are on MacOSX.
+# Tests share global config, memory storage, Postgres, and DIR, so packages run
+# sequentially. Utils tests do the slow ffmpeg preview/encode work.
+# Prefer test-fast for ordinary Go checks. Run test-media as well when media
+# code changed (pkg/utils preview, encode, ffmpeg, duplicate detection).
 .PHONY: test
-test:
+test: test-fast test-media
+
+.PHONY: test-fast
+test-fast:
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/worker
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/models
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/managers
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/actions
+
+.PHONY: test-media
+test-media:
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/utils
 
 .PHONY: ngdev
