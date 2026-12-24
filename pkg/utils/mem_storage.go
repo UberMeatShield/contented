@@ -13,8 +13,6 @@ import (
 	"log"
 	"testing"
 	"time"
-
-	"golang.org/x/exp/maps"
 )
 
 type SequenceMap map[string]int64
@@ -59,7 +57,7 @@ func InitializeMemory(dirRoot string) *MemoryStorage {
 		taggedContent := AssignTagsToContent(contents, tags)
 
 		// Update the tagged content
-		for _, content := range maps.Values(taggedContent) {
+		for _, content := range taggedContent {
 			contents[content.ID] = content
 		}
 	}

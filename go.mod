@@ -8,14 +8,11 @@ require (
 	github.com/disintegration/imaging v1.6.2
 	github.com/gin-gonic/gin v1.12.0
 	github.com/joho/godotenv v1.5.1
-	github.com/lib/pq v1.12.3
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
-	github.com/pkg/errors v0.9.1
 	github.com/stretchr/testify v1.12.1
 	github.com/tidwall/gjson v1.22.1
 	github.com/u2takey/ffmpeg-go v0.5.0
 	github.com/vitali-fedulov/images4 v1.3.1
-	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001
 	gorm.io/driver/postgres v1.6.3
 	gorm.io/gorm v1.31.2
 	gotest.tools/gotestsum v1.13.0
