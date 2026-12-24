@@ -51,6 +51,16 @@ test-fast:
 test-media:
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/utils
 
+# Check H.265 encoding on a machine with an NVIDIA card and an ffmpeg that has hevc_nvenc.
+.PHONY: test-nvidia
+test-nvidia:
+	export GO_ENV=test && export DIR=$(DIR) && export TEST_NVIDIA=true && go test ./pkg/utils -count=1 -v -run Test_NvidiaEncoding
+
+# Report known vulnerabilities in Go dependencies. The scanner has to be built with the go.mod toolchain.
+.PHONY: vulncheck
+vulncheck:
+	GOTOOLCHAIN=$$(go env GOVERSION) go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
 .PHONY: ngdev
 ngdev:
 	yarn run ng build contented --configuration=dev --watch=true --base-href /public/build/
@@ -72,7 +82,7 @@ typescript:
 
 .PHONY: db-reset
 db-reset:
-	export GO_ENV=$(GO_ENV) && go run ./cmd/scripts/main.go --action reset
+	export GO_ENV=$(GO_ENV) && export DIR=$(DIR) && go run ./cmd/scripts/main.go --action reset
 
 .PHONY: db-populate
 db-populate:

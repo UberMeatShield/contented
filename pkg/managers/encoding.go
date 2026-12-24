@@ -9,11 +9,10 @@ import (
 	"contented/pkg/config"
 	"contented/pkg/models"
 	"contented/pkg/utils"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
-
-	"github.com/pkg/errors"
 )
 
 // Init a manager and pass it in or just do this via config value instead of a pass in

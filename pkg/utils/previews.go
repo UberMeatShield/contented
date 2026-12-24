@@ -21,10 +21,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/disintegration/imaging"
-	"github.com/nfnt/resize"
 	"github.com/tidwall/gjson"
-	ffmpeg "github.com/u2takey/ffmpeg-go"
+	"golang.org/x/image/draw"
 )
 
 // Used in the case of async processing when creating Preview results
@@ -122,6 +120,17 @@ func GetPreviewPathDestination(filename string, dstPath string, contentType stri
 	return filepath.Join(dstPath, dstFilename)
 }
 
+const previewWidth = 640
+
+// ResizeToWidth scales an image to the width provided and keeps the aspect ratio.
+func ResizeToWidth(img image.Image, width int) image.Image {
+	src := img.Bounds()
+	height := max(1, (src.Dy()*width+src.Dx()/2)/src.Dx())
+	dst := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), img, src, draw.Src, nil)
+	return dst
+}
+
 // Break this down better using just a file object?
 func CreateImagePreview(srcImg *os.File, dstFile string, contentType string) (string, error) {
 	// Attempt to create previews for different content types
@@ -147,7 +156,7 @@ func CreateImagePreview(srcImg *os.File, dstFile string, contentType string) (st
 	}
 
 	// Now creat the preview image
-	dstImg := resize.Resize(640, 0, img, resize.Lanczos3)
+	dstImg := ResizeToWidth(img, previewWidth)
 	previewImg, errCreate := os.Create(dstFile)
 	if errCreate != nil {
 		log.Printf("Failed to create a preview %s for %s img", errCreate, dstFile)
@@ -347,9 +356,7 @@ func CreateSelectFilterScreens(srcFile string, dstFile string, maxScreens int, f
 
 	screensDst := GetScreensOutputPattern(dstFile)
 	filter := fmt.Sprintf("select='not(mod(n,%d))',setpts='N/(30*TB)'", frameNum)
-	screenErr := ffmpeg.Input(srcFile, ffmpeg.KwArgs{}).
-		Output(screensDst, ffmpeg.KwArgs{"format": "image2", "vf": filter}).
-		OverWriteOutput().Run()
+	screenErr := RunFfmpeg(nil, "-i", srcFile, "-f", "image2", "-vf", filter, screensDst, "-y")
 	if screenErr != nil {
 		log.Printf("Failed to write multiple screens out %s", screenErr)
 	}
@@ -409,10 +416,8 @@ func CreateSeekScreens(srcFile string, dstFile string, maxScreens int, frameOffs
 // This can be much faster to do multiple seek screens vs a filter over about a 50mb
 // video file.  Then creating a palette and using these screens that makes for smaller webp.
 func CreateSeekScreen(srcFile string, dstFile string, screenTime int) error {
-	screenErr := ffmpeg.Input(srcFile, ffmpeg.KwArgs{"ss": screenTime}).
-		Output(dstFile, ffmpeg.KwArgs{"format": "image2", "vframes": 1}).
-		OverWriteOutput().Run()
-	return screenErr
+	return RunFfmpeg(nil, "-ss", strconv.Itoa(screenTime), "-i", srcFile,
+		"-f", "image2", "-vframes", "1", dstFile, "-y")
 }
 
 // Note a src can b either a set of images with a %d00 or a video link
@@ -421,22 +426,13 @@ func PaletteGen(paletteSrc string, dstFile string) (string, error) {
 	paletteFile := fmt.Sprintf("%s.palette.png", dstFile)
 
 	// A single file will fail if you give it a glob, even if the glob SHOULD match
-	paletteArgs := ffmpeg.KwArgs{}
+	args := []string{}
 	if strings.Contains(paletteSrc, "*") {
-		paletteArgs = ffmpeg.KwArgs{
-			"pattern_type": "glob",
-		}
+		args = append(args, "-pattern_type", "glob")
 	}
-	outputArgs := ffmpeg.KwArgs{
-		"update":   "true",
-		"frames:v": 1,
-		"vf":       "palettegen",
-	}
-	paletteErr := ffmpeg.Input(paletteSrc, paletteArgs).
-		Output(paletteFile, outputArgs).
-		OverWriteOutput().Run()
-	//   OverWriteOutput().ErrorToStdOut().Run()
-
+	args = append(args, "-i", paletteSrc,
+		"-frames:v", "1", "-update", "true", "-vf", "palettegen", paletteFile, "-y")
+	paletteErr := RunFfmpeg(nil, args...)
 	if paletteErr != nil {
 		log.Printf("Failed to create a palette %s", paletteErr)
 		return "", paletteErr
@@ -460,13 +456,8 @@ func CreateWebpFromScreens(screensSrc string, dstFile string) (string, error) {
 	// Should scale based on a probe of the size maybe?  No need to make something
 	// tiny even smaller. This seems to produce a "decent" output.
 	filter := "paletteuse,setpts=25*PTS,scale=iw*.5:ih*.5"
-	screenErr := ffmpeg.Input(screensSrc, ffmpeg.KwArgs{
-		"pattern_type": "glob",
-	}).Output(dstFile, ffmpeg.KwArgs{
-		"i":              paletteFile,
-		"filter_complex": filter,
-		"loop":           0,
-	}).OverWriteOutput().Run()
+	screenErr := RunFfmpeg(nil, "-pattern_type", "glob", "-i", screensSrc,
+		"-filter_complex", filter, "-i", paletteFile, "-loop", "0", dstFile, "-y")
 
 	if screenErr != nil {
 		return dstFile, screenErr
@@ -485,31 +476,40 @@ func CreateWebpFromScreens(screensSrc string, dstFile string) (string, error) {
 
 func CreatePngFromVideo(srcFile string, dstFile string) (string, error) {
 	reader := ReadFrameAsJpeg(srcFile, 20) // Determine how to get a better frame
-	img, err := imaging.Decode(reader)
+	img, _, err := image.Decode(reader)
 	if err != nil {
 		log.Printf("Failed to decode the image from the processing %s\n", err)
 		return "", err
 	}
 
 	// TODO: Get a full resolution image based on the stream resolution?
-	resizedImg := imaging.Resize(img, 640, 0, imaging.Lanczos)
-	err = imaging.Save(resizedImg, dstFile)
-	if err != nil {
+	resizedImg := ResizeToWidth(img, previewWidth)
+	if err := savePng(resizedImg, dstFile); err != nil {
 		log.Printf("Could not save the image %s with error %s\n", dstFile, err)
 		return "", err
 	}
 	return dstFile, nil
 }
 
+func savePng(img image.Image, dstFile string) error {
+	f, err := os.Create(dstFile)
+	if err != nil {
+		return err
+	}
+	if err := png.Encode(f, img); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
 // TODO: Determine if the gif preview just works.  ffmpeg is bloody complicated.
 // TODO: Determine how the heck to check length and output a composite or a few screens.
 func ReadFrameAsJpeg(inFileName string, frameNum int) io.Reader {
 	buf := bytes.NewBuffer(nil)
-	err := ffmpeg.Input(inFileName).
-		Filter("select", ffmpeg.Args{fmt.Sprintf("gte(n,%d)", frameNum)}).
-		Output("pipe:", ffmpeg.KwArgs{"vframes": 1, "format": "image2", "vcodec": "mjpeg", "pix_fmt": "yuvj422p", "update": true}).
-		WithOutput(buf, os.Stdout).
-		Run()
+	filter := fmt.Sprintf(`[0]select=gte(n\,%d)[s0]`, frameNum)
+	err := RunFfmpeg(buf, "-i", inFileName, "-filter_complex", filter, "-map", "[s0]",
+		"-f", "image2", "-pix_fmt", "yuvj422p", "-update", "true", "-vcodec", "mjpeg", "-vframes", "1", "pipe:")
 	if err != nil {
 		panic(err)
 	}
@@ -521,10 +521,8 @@ func ReadFrameAsJpeg(inFileName string, frameNum int) io.Reader {
  */
 func ReadSeekScreen(srcFile string, screenTime int) (io.Reader, error) {
 	buf := bytes.NewBuffer(nil)
-	screenErr := ffmpeg.Input(srcFile, ffmpeg.KwArgs{"ss": screenTime}).
-		Output("pipe:", ffmpeg.KwArgs{"format": "image2", "vframes": 1, "update": true}).
-		WithOutput(buf, os.Stdout).
-		Run()
+	screenErr := RunFfmpeg(buf, "-ss", strconv.Itoa(screenTime), "-i", srcFile,
+		"-f", "image2", "-update", "true", "-vframes", "1", "pipe:")
 	return buf, screenErr
 }
 
@@ -532,7 +530,7 @@ func ReadSeekScreen(srcFile string, screenTime int) (io.Reader, error) {
 // TODO: Consider moving more logic into a ContentHelper (size, rez, probe etc)
 // TODO: Rename this as a helper around the Probe
 func GetTotalVideoLength(srcFile string) (float64, int, error) {
-	vidInfo, err := ffmpeg.Probe(srcFile)
+	vidInfo, err := ProbeVideo(srcFile)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -602,15 +600,9 @@ func CreateGifFromVideo(srcFile string, dstFile string) (string, error) {
 	log.Printf("Gif total time %s framerate %s speedup %s", time_to_encode, framerate, filter_v)
 
 	// Framerate vframes
-	gif_err := ffmpeg.Input(srcFile, ffmpeg.KwArgs{"ss": skipSeconds}).
-		Output(dstFile, ffmpeg.KwArgs{
-			"s":        "640x480",
-			"pix_fmt":  "yuvj422p",
-			"t":        time_to_encode,
-			"vframes":  vframes,
-			"r":        framerate,
-			"filter:v": filter_v,
-		}).OverWriteOutput().Run()
+	gif_err := RunFfmpeg(nil, "-ss", strconv.Itoa(skipSeconds), "-i", srcFile,
+		"-filter:v", filter_v, "-pix_fmt", "yuvj422p", "-r", framerate, "-s", "640x480",
+		"-t", time_to_encode, "-vframes", strconv.Itoa(vframes), dstFile, "-y")
 	if gif_err != nil {
 		log.Printf("Failed to create the gif output %s\n with err: %s\n", dstFile, gif_err)
 	}

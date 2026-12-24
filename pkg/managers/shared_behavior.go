@@ -12,14 +12,13 @@ import (
 	"contented/pkg/config"
 	"contented/pkg/models"
 	"contented/pkg/utils"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
-
-	"github.com/pkg/errors"
 )
 
 // Process all the directories and get a valid setup into the DB

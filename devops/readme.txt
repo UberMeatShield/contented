@@ -6,4 +6,4 @@ Useful service restart on the old host:
 
 sudo systemctl daemon-reload && sudo systemctl stop contented.service && sleep 1 && sudo systemctl start contented.service && journalctl -u contented.service -f
 
-The Vagrant and Ansible playbooks have not been fully updated for Gin, Go 1.25, or the current Docker setup. Treat them as leftover notes until a later ops pass.
+The Vagrant and Ansible playbooks have not been fully updated for Gin, Go 1.27, or the current Docker setup. Treat them as leftover notes until a later ops pass.

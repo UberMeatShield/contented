@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"image"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	//"errors"
@@ -25,7 +27,15 @@ import (
 	"path/filepath"
 
 	"github.com/tidwall/gjson"
-	"golang.org/x/exp/maps"
+
+	// Register the formats image.Decode and image.DecodeConfig can read. Without these
+	// GetImageMeta reports the files as corrupt.
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/tiff"
 )
 
 // Content Information is used as an array to dfs from a directory
@@ -486,13 +496,13 @@ func ReadTagsFromFile(tagFile string) (*models.Tags, error) {
  * Return the content with newly associated tags.
  */
 func AssignTagsToContent(contentMap models.ContentMap, tagMap models.TagsMap) models.ContentMap {
-	contents := maps.Values(contentMap)
-	tags := maps.Values(tagMap)
+	contents := slices.Collect(maps.Values(contentMap))
+	tags := slices.Collect(maps.Values(tagMap))
 	updatedContent := models.ContentMap{}
 	for _, content := range contents {
 		matchedTags := AssignTags(content, tags)
 		if len(matchedTags) > 0 {
-			content.Tags = maps.Values(matchedTags)
+			content.Tags = slices.Collect(maps.Values(matchedTags))
 			updatedContent[content.ID] = content
 		}
 	}

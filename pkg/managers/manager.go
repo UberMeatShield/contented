@@ -17,15 +17,16 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/exp/maps"
 	"gorm.io/gorm"
 )
 
@@ -530,7 +531,7 @@ func AssignTagsToContents(man ContentManager, contents *models.Contents, tags *m
 	}
 	// Ugly but at least allows for a batch update statement later
 	updatedMap := utils.AssignTagsToContent(contentMap, tagMap)
-	updatedContent := maps.Values(updatedMap)
+	updatedContent := slices.Collect(maps.Values(updatedMap))
 	upErr := man.UpdateContents(updatedContent)
 	if upErr != nil {
 		return upErr
