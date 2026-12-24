@@ -16,7 +16,7 @@ See [docs/architecture.md](docs/architecture.md) for packages, managers, API gro
 
 ## Requirements
 
-- Go (this module currently declares `1.25`)
+- Go (this module currently declares `1.27`)
 - Node.js and Yarn
 - ffmpeg on `PATH` (previews, screens, encoding, duplicate checks)
 - Optional: Docker, for Postgres

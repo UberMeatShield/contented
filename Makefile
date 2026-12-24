@@ -51,6 +51,11 @@ test-fast:
 test-media:
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/utils
 
+# Report known vulnerabilities in Go dependencies that this code can actually reach.
+.PHONY: vulncheck
+vulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
 .PHONY: ngdev
 ngdev:
 	yarn run ng build contented --configuration=dev --watch=true --base-href /public/build/
