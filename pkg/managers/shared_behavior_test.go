@@ -327,18 +327,8 @@ func TestSharedPreviewsWithCorrupted(t *testing.T) {
 }
 
 func TestSharedFindDuplicateVideos(t *testing.T) {
-	cfg := test_common.ResetConfig()
-	db := models.ResetDB(models.InitGorm(false))
-	assert.NoError(t, db.Error, "Couldn't clean the DB")
-
-	dir := config.MustGetEnvString("DIR")
-	assert.NotEmpty(t, dir, "The test must specify a directory to run on")
-
-	cfg.UseDatabase = false
-	cfg.Dir = dir
-
-	c_err := CreateInitialStructure(cfg)
-	assert.NoError(t, c_err, "Failed to create intial structure")
+	cfg, _ := test_common.InitFakeApp(false)
+	assert.NotEmpty(t, cfg.Dir, "The test must specify a directory to run on")
 	man := GetManagerTestSuite(cfg)
 
 	cquery := ContentQuery{ContentType: "video"}

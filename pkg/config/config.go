@@ -270,6 +270,30 @@ func GetEnvInt(key string, defaultInt int) int {
 	return defaultInt
 }
 
+// Prefer the first non-empty environment variable. Used for renamed settings
+// that still appear under older names in .env.
+func GetEnvStringAlias(defaultVal string, keys ...string) string {
+	for _, key := range keys {
+		if valStr := os.Getenv(key); valStr != "" {
+			return valStr
+		}
+	}
+	return defaultVal
+}
+
+func GetEnvBoolAlias(defaultBool bool, keys ...string) bool {
+	for _, key := range keys {
+		if valStr := os.Getenv(key); valStr != "" {
+			val, err := strconv.ParseBool(valStr)
+			if err != nil {
+				log.Fatalf("Failed to parse boolean key(%s) val (%s) err %s", key, valStr, err)
+			}
+			return val
+		}
+	}
+	return defaultBool
+}
+
 // Should I move this into the config itself?
 func InitConfigEnvy(cfg *DirConfigEntry) *DirConfigEntry {
 
@@ -327,12 +351,11 @@ func InitConfigEnvy(cfg *DirConfigEntry) *DirConfigEntry {
 	cfg.CodecForConversionName = GetEnvString("CODEC_FOR_CONVERSION_NAME", DefaultCodecForConversionName)
 	cfg.EncodingDestination = GetEnvString("ENCODING_DESTINATION", DefaultEncodingDestination)
 
-	// TODO: Make this a little saner on the name side
-	cfg.EncodingFilenameModifier = GetEnvString("ENCODING_FILENAME_MODIFIER", DefaultEncodingFilenameModifier)
+	cfg.EncodingFilenameModifier = GetEnvStringAlias(DefaultEncodingFilenameModifier, "ENCODING_FILENAME_MODIFIER", "ENCODING_FILENAME_MOD")
 	cfg.RemoveDuplicateFiles = GetEnvBool("REMOVE_DUPLICATE_FILES", false)
 	cfg.RemoveLocation = GetEnvString("REMOVE_LOCATION", "")
 
-	cfg.ExcludeEmptyContainers = GetEnvBool("EXCLUDE_EMPTY_CONTAINER", DefaultExcludeEmptyContainers)
+	cfg.ExcludeEmptyContainers = GetEnvBoolAlias(DefaultExcludeEmptyContainers, "EXCLUDE_EMPTY_CONTAINER", "EXCLUDE_EMPTY_CONTAINERS")
 	cfg.MaxSearchDepth = GetEnvInt("MAX_SEARCH_DEPTH", DefaultMaxSearchDepth)
 	cfg.MaxContentPerContainer = GetEnvInt64("MAX_MEDIA_PER_CONTAINER", DefaultMaxContentPerContainer)
 

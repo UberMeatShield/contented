@@ -320,11 +320,19 @@ func ActionsTagSearchValidation(t *testing.T, router *gin.Engine) {
 	tagParam, _ := json.Marshal([]string{"Zug"})
 	params.Add("tags", string(tagParam))
 
-	url := fmt.Sprintf("/api/search/contents?%s", params.Encode())
+	searchURL := fmt.Sprintf("/api/search/contents?%s", params.Encode())
 	validate := SearchContentsResult{}
-	vCode, vErr := GetJson(url, "", &validate, router)
+	vCode, vErr := GetJson(searchURL, "", &validate, router)
 	assert.Equal(t, http.StatusOK, vCode, fmt.Sprintf("Search failed %s", vErr))
 	assert.Equal(t, 1, len(*validate.Results), "Searching tags return content")
+
+	csvParams := url.Values{}
+	csvParams.Add("tags", "Zug")
+	csvURL := fmt.Sprintf("/api/search/contents?%s", csvParams.Encode())
+	csvValidate := SearchContentsResult{}
+	csvCode, csvErr := GetJson(csvURL, "", &csvValidate, router)
+	assert.Equal(t, http.StatusOK, csvCode, fmt.Sprintf("Comma-separated tag search failed %s", csvErr))
+	assert.Equal(t, 1, len(*csvValidate.Results), "Comma-separated tags should match the UI query format")
 }
 
 func TestActionsMemoryScreensDestroy(t *testing.T) {

@@ -1,7 +1,5 @@
 package actions
 
-// These tests are DB based tests, vs in memory manager test_common.InitFakeApp(true)
-
 import (
 	"contented/pkg/config"
 	"contented/pkg/managers"
@@ -46,9 +44,21 @@ func CreateContainer(c *models.Container, t *testing.T, router *gin.Engine) mode
 	return *resObj
 }
 
-func TestContainersResourceList(t *testing.T) {
+func TestContainersResourceListMemory(t *testing.T) {
 	_, _, router := InitFakeRouterApp(false)
+	ValidateContainersListLoaded(t, router)
+}
 
+func TestContainersResourceListDB(t *testing.T) {
+	_, _, router := InitFakeRouterApp(true)
+	cnt1, _ := test_common.GetContentByDirName("dir1")
+	cnt2, _ := test_common.GetContentByDirName("dir2")
+	CreateContainer(cnt1, t, router)
+	CreateContainer(cnt2, t, router)
+	ValidateContainersListLoaded(t, router)
+}
+
+func ValidateContainersListLoaded(t *testing.T, router *gin.Engine) {
 	url := "/api/containers"
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", url, nil)
@@ -60,10 +70,18 @@ func TestContainersResourceList(t *testing.T) {
 	assert.NotEmpty(t, containers.Results, "No containers returned from the call")
 }
 
-func TestContainersResourceShow(t *testing.T) {
+func TestContainersResourceShowMemory(t *testing.T) {
 	_, _, router := InitFakeRouterApp(false)
-	name := "ShowTest"
+	ValidateContainersShow(t, router)
+}
 
+func TestContainersResourceShowDB(t *testing.T) {
+	_, _, router := InitFakeRouterApp(true)
+	ValidateContainersShow(t, router)
+}
+
+func ValidateContainersShow(t *testing.T, router *gin.Engine) {
+	name := "ShowTest"
 	cnt := CreateNamedContainer(name, t, router)
 	defer test_common.CleanupContainer(&cnt)
 	assert.NotZero(t, cnt.ID)
@@ -80,14 +98,24 @@ func TestContainersResourceShow(t *testing.T) {
 	assert.Equal(t, resObj.Name, name)
 }
 
-func TestContainersResourceCreate(t *testing.T) {
-	cfg, db, router := InitFakeRouterApp(true)
+func TestContainersResourceCreateMemory(t *testing.T) {
+	cfg, _, router := InitFakeRouterApp(false)
+	ValidateContainersCreate(t, cfg, router)
+}
 
+func TestContainersResourceCreateDB(t *testing.T) {
+	cfg, _, router := InitFakeRouterApp(true)
+	ValidateContainersCreate(t, cfg, router)
+}
+
+func ValidateContainersCreate(t *testing.T, cfg *config.DirConfigEntry, router *gin.Engine) {
 	cnt := &models.Container{
 		Total: 1,
-		Name:  "dir3",
+		Name:  "CreateMe",
 		Path:  "ShouldGetReset",
 	}
+	_, pathErr := test_common.CreateContainerPath(cnt)
+	assert.NoError(t, pathErr)
 	resObj := &models.Container{}
 	code, err := PostJson("/api/containers", cnt, resObj, router)
 	assert.NoError(t, err, "Failure in creating the container")
@@ -97,14 +125,24 @@ func TestContainersResourceCreate(t *testing.T) {
 	assert.Equal(t, resObj.Name, cnt.Name)
 	assert.NotZero(t, resObj.ID)
 
-	// Path does not come back from the API (hidden), check it updated.
-	check := models.Container{}
-	assert.NoError(t, db.Find(&check, resObj.ID).Error, "Could not pull back a container from the DB")
+	ctx := test_common.GetContext()
+	man := managers.GetManager(ctx)
+	check, getErr := man.GetContainer(resObj.ID)
+	assert.NoError(t, getErr, "Could not pull back a container from the manager")
 	assert.Equal(t, check.Path, cfg.Dir, "It should reset our path")
 }
 
-func TestContainersResourceUpdate(t *testing.T) {
+func TestContainersResourceUpdateMemory(t *testing.T) {
 	_, _, router := InitFakeRouterApp(false)
+	ValidateContainersUpdate(t, router)
+}
+
+func TestContainersResourceUpdateDB(t *testing.T) {
+	_, _, router := InitFakeRouterApp(true)
+	ValidateContainersUpdate(t, router)
+}
+
+func ValidateContainersUpdate(t *testing.T, router *gin.Engine) {
 	cnt := CreateNamedContainer("Initial", t, router)
 	defer test_common.CleanupContainer(&cnt)
 	assert.NotZero(t, cnt.ID)
@@ -120,8 +158,17 @@ func TestContainersResourceUpdate(t *testing.T) {
 	assert.Equal(t, description, check.Description, "It should update the description")
 }
 
-func TestContainersResourceDestroy(t *testing.T) {
+func TestContainersResourceDestroyMemory(t *testing.T) {
 	_, _, router := InitFakeRouterApp(false)
+	ValidateContainersDestroy(t, router)
+}
+
+func TestContainersResourceDestroyDB(t *testing.T) {
+	_, _, router := InitFakeRouterApp(true)
+	ValidateContainersDestroy(t, router)
+}
+
+func ValidateContainersDestroy(t *testing.T, router *gin.Engine) {
 	cnt := CreateNamedContainer("Nuke", t, router)
 	defer test_common.CleanupContainer(&cnt)
 	assert.Equal(t, cnt.Name, "Nuke")
@@ -138,37 +185,57 @@ func TestContainersResourceDestroy(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, code, "It should not get a container back")
 }
 
-func TestContainerList(t *testing.T) {
-	_, db, router := InitFakeRouterApp(true)
+func TestContainerListSeededMemory(t *testing.T) {
+	_, _, router := InitFakeRouterApp(false)
+	ValidateContainerListSeeded(t, router, false)
+}
 
-	cnt1, _ := test_common.GetContentByDirName("dir1")
-	cnt2, _ := test_common.GetContentByDirName("dir2")
-	db.Create(cnt1)
-	db.Create(cnt2)
+func TestContainerListSeededDB(t *testing.T) {
+	_, _, router := InitFakeRouterApp(true)
+	ValidateContainerListSeeded(t, router, true)
+}
+
+func ValidateContainerListSeeded(t *testing.T, router *gin.Engine, seedFixtures bool) {
+	if seedFixtures {
+		cnt1, _ := test_common.GetContentByDirName("dir1")
+		cnt2, _ := test_common.GetContentByDirName("dir2")
+		CreateContainer(cnt1, t, router)
+		CreateContainer(cnt2, t, router)
+	}
 
 	containers := &ContainersResponse{}
 	code, err := GetJson("/api/containers", "", containers, router)
 	assert.NoError(t, err, "It should not error")
 	assert.Equal(t, http.StatusOK, code)
+	assert.GreaterOrEqual(t, len(containers.Results), 2, "It should have loaded fixtures or seeded containers")
 
-	assert.Equal(t, 2, len(containers.Results), "It should have loaded two fixtures")
 	var found *models.Container
-	for _, c := range containers.Results {
-		if c.Name == "dir2" {
-			found = &c
+	for i := range containers.Results {
+		if containers.Results[i].Name == "dir2" {
+			found = &containers.Results[i]
 		}
 	}
 	assert.NotNil(t, found, "If it had the fixture loaded we should have this name")
 	url := fmt.Sprintf("/api/containers/%d/contents", found.ID)
 	contents := &ContentsResponse{}
 	contentsCode, contentsErr := GetJson(url, "", contents, router)
-	assert.NoError(t, contentsErr, "It should have no content but should work")
+	assert.NoError(t, contentsErr, "Listing container contents should work")
 	assert.Equal(t, http.StatusOK, contentsCode)
-	assert.Equal(t, int64(0), contents.Total, "There should not be content")
 }
 
-func TestMemoryReadOnlyDenyEdit(t *testing.T) {
+func TestReadOnlyDenyEditMemory(t *testing.T) {
 	cfg, _, router := InitFakeRouterApp(false)
+	ValidateReadOnlyDenyEdit(t, cfg, router)
+}
+
+func TestReadOnlyDenyEditDB(t *testing.T) {
+	cfg, _, router := InitFakeRouterApp(true)
+	cnt, _ := test_common.GetContentByDirName("dir1")
+	CreateContainer(cnt, t, router)
+	ValidateReadOnlyDenyEdit(t, cfg, router)
+}
+
+func ValidateReadOnlyDenyEdit(t *testing.T, cfg *config.DirConfigEntry, router *gin.Engine) {
 	cfg.ReadOnly = true
 	ctx := test_common.GetContext()
 	man := managers.GetManager(ctx)

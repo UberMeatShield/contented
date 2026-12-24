@@ -403,7 +403,7 @@ func TestContainerScreensMemory(t *testing.T) {
 	ctx := test_common.GetContext()
 	man := managers.GetManager(ctx)
 
-	ValidateContainerEncoding(t, router, man)
+	ValidateContainerScreens(t, router, man)
 }
 
 func TestContainerScreensDB(t *testing.T) {
@@ -416,24 +416,24 @@ func TestContainerScreensDB(t *testing.T) {
 	assert.NotNil(t, cnt)
 	assert.NotNil(t, contents)
 
-	ValidateContainerEncoding(t, router, man)
+	ValidateContainerScreens(t, router, man)
 }
 
 func ValidateContainerScreens(t *testing.T, router *gin.Engine, man managers.ContentManager) {
 	_, total, tErr := man.ListTasks(managers.TaskQuery{})
 	assert.NoError(t, tErr)
-	assert.Equal(t, 0, total, fmt.Sprintf("There should not be any tasks %d", total))
+	assert.Equal(t, int64(0), total, fmt.Sprintf("There should not be any tasks %d", total))
 
 	query := managers.ContainerQuery{Name: "test_encoding", PerPage: 1}
 	containers, total, err := man.SearchContainers(query)
 	assert.NoError(t, err)
-	assert.Equal(t, 1, total, "There should only be one container matching")
+	assert.Equal(t, int64(1), total, "There should only be one container matching")
 	assert.Equal(t, 1, len(*containers), "There should be one container")
 
 	// Create the directory with the duplicate test
 	cnt := (*containers)[0]
 
-	url := fmt.Sprintf("/api/editing_container_queue/%d/screens", cnt.ID)
+	url := fmt.Sprintf("/api/editing_container_queue/%d/screens/4/2", cnt.ID)
 	code, err := PostJson(url, cnt, &models.TaskRequest{}, router)
 
 	assert.Equal(t, http.StatusCreated, code, fmt.Sprintf("Failed to create task %s", err))

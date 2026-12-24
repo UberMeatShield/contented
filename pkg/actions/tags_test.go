@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"contented/pkg/config"
 	"contented/pkg/models"
 	"fmt"
 	"net/http"
@@ -27,8 +28,27 @@ func TestTagsResourceListDB(t *testing.T) {
 }
 
 func TestTagsResourceListMemory(t *testing.T) {
-	_, _, router := InitFakeRouterApp(true)
+	_, _, router := InitFakeRouterApp(false)
 	ValidateTagList(t, router)
+}
+
+func TestTagsResourceCreateReadOnlyMemory(t *testing.T) {
+	cfg, _, router := InitFakeRouterApp(false)
+	ValidateTagCreateReadOnly(t, cfg, router)
+}
+
+func TestTagsResourceCreateReadOnlyDB(t *testing.T) {
+	cfg, _, router := InitFakeRouterApp(true)
+	ValidateTagCreateReadOnly(t, cfg, router)
+}
+
+func ValidateTagCreateReadOnly(t *testing.T, cfg *config.DirConfigEntry, router *gin.Engine) {
+	cfg.ReadOnly = true
+	tag := &models.Tag{ID: "Nope"}
+	resObj := models.Tag{}
+	code, err := PostJson("/api/tags", tag, &resObj, router)
+	assert.Equal(t, http.StatusNotImplemented, code, fmt.Sprintf("Read-only tag create should fail %s", err))
+	assert.Error(t, err)
 }
 
 func ValidateTagList(t *testing.T, router *gin.Engine) {
