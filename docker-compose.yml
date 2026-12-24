@@ -22,7 +22,7 @@ services:
     links:
       - db
   db:
-    image: "postgres:13-alpine3.17"
+    image: "postgres:18-alpine"
     ports:
       - "5432:5432"
     environment:

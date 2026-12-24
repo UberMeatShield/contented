@@ -77,7 +77,7 @@ typescript:
 
 .PHONY: db-reset
 db-reset:
-	export GO_ENV=$(GO_ENV) && go run ./cmd/scripts/main.go --action reset
+	export GO_ENV=$(GO_ENV) && export DIR=$(DIR) && go run ./cmd/scripts/main.go --action reset
 
 .PHONY: db-populate
 db-populate:
