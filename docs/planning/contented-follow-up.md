@@ -8,13 +8,17 @@ Contented is a Gin/GORM media browser plus an Angular 19 NgModule SPA. It can ru
 
 See [docs/architecture.md](../architecture.md) and [README.md](../../README.md) for the current runtime map.
 
-The first cleanup pass is done in the working tree and is still uncommitted:
+The first cleanup pass (docs, setup fixes, shared Memory/DB tests, `test-fast` / `test-media` split) is merged to `main` in PR #610.
 
-- README, `.env`, Makefile, and devops notes match the current Gin/GORM/Angular 19 app.
-- Setup and runtime bugs were fixed: Makefile `setup`/`install`, env name aliases, CLI memory mode, single worker start, `ADDR`, Docker ffmpeg/Monaco, tag search parsing, and tag create `READ_ONLY`.
-- Manager and HTTP tests follow the dual Memory/DB `Validate*` path in `pkg/managers/shared_manager_test.go` and the action tests.
-- `make test` is split into `test-fast` and `test-media`. Ordinary Go checks should use `make test-fast` unless media code changed.
-- Local agent permissions were expanded for normal coding, tests, git inspection, and scripts.
+The Go modernization pass is on the `upgrade_golang` branch, one commit per step:
+
+- Go 1.27 (`toolchain go1.27.5`) and every Go dependency at its latest version, including Gin 1.12, GORM 1.31, and pgx 5.13. CI reads the Go version from `go.mod`, and Docker uses `golang:1.27-alpine`.
+- `x/exp/maps`, `pkg/errors`, and `lib/pq` replaced with the standard library and GORM.
+- `ffmpeg-go` replaced with `pkg/utils/ffmpeg.go`. This also removed the AWS SDK. The media tests run the same ffmpeg commands as before, apart from `-loglevel error` on encodes.
+- `imaging` and `nfnt/resize` replaced with `golang.org/x/image/draw`. `pkg/utils/content.go` registers the image formats explicitly.
+- Postgres 18 in CI and docker-compose. An existing Postgres 13 container has to be recreated: `docker compose up -d -V db`, then `USE_DATABASE=true make db-reset db-populate`.
+
+Run `make vulncheck` to check for reachable Go vulnerabilities.
 
 Do not commit unless asked. Leave these untracked local files alone: `notes`, `Nubulock`, `DEFIANT.txt`. Do not edit the original Cursor plan file from the first session.
 
@@ -27,14 +31,19 @@ Do not commit unless asked. Leave these untracked local files alone: `notes`, `N
 
 ## Next session
 
-Start from this file. Confirm the working tree, then pick the next slice.
+Start from this file. Confirm the branch and working tree, then pick the next slice.
 
 Suggested order:
 
-1. Review the uncommitted docs, setup, and test changes. Commit only if asked.
-2. Conservative Go dependency bumps: Gin, GORM, testify. Align CI/Docker Go with `go.mod` (`1.25`), then consider Go 1.27.
-3. Angular 19 to 22, one major at a time, keeping Observables.
-4. Isolate globals enough for limited parallel tests, if that is still wanted.
+1. Review and merge `upgrade_golang`.
+2. Angular 19 to 22, one major at a time, keeping Observables. Move Node past 20 in CI and Docker as part of this.
+3. Isolate globals enough for limited parallel tests, if that is still wanted.
+
+Small items found during the Go pass:
+
+- NVIDIA encoding passes `-hwaccel` after the output file, where ffmpeg ignores it, so decoding is still on the CPU. Moving it before `-i` needs a machine with an NVIDIA card to test.
+- `ReadFrameAsJpeg` panics when ffmpeg fails instead of returning an error.
+- `.webp` images are marked corrupt because no webp decoder is registered.
 
 ## Deferred
 
@@ -57,7 +66,7 @@ make test-fast
 make ngtest
 ```
 
-Prefer `make test-fast` for ordinary Go checks. Run `make test-media` as well when media code changed. Go tests need Postgres, ffmpeg, `GO_ENV=test`, and `DIR` pointing at the fixture tree. Packages run sequentially.
+Prefer `make test-fast` for ordinary Go checks. Run `make test-media` as well when media code changed. Go tests need Postgres, ffmpeg, `GO_ENV=test`, and `DIR` pointing at the fixture tree. Packages run sequentially, and `test-fast` and `test-media` cannot run at the same time because they share the fixture tree.
 
 ## Permissions after restart
 

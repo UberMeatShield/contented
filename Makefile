@@ -51,10 +51,10 @@ test-fast:
 test-media:
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/utils
 
-# Report known vulnerabilities in Go dependencies that this code can actually reach.
+# Report known vulnerabilities in Go dependencies. The scanner has to be built with the go.mod toolchain.
 .PHONY: vulncheck
 vulncheck:
-	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	GOTOOLCHAIN=$$(go env GOVERSION) go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 .PHONY: ngdev
 ngdev:
