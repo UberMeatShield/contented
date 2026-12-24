@@ -8,13 +8,13 @@ import (
 	"contented/pkg/models"
 	"errors"
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
-	"github.com/disintegration/imaging"
 	"github.com/tidwall/gjson"
 	"github.com/vitali-fedulov/images4"
 )
@@ -257,13 +257,13 @@ func IsDuplicateVideo(encodedFile string, dupeFile string) (bool, error) {
 
 func VideoDiffFrames(encodedFile string, dupeFile string, screenTime int) (bool, error) {
 	img1Buffer, _ := ReadSeekScreen(encodedFile, screenTime)
-	img1, err1 := imaging.Decode(img1Buffer)
+	img1, _, err1 := image.Decode(img1Buffer)
 	if err1 != nil {
 		log.Printf("Failed to get a jpeg from encoded %s", err1)
 		return false, err1
 	}
 	img2Buffer, _ := ReadSeekScreen(dupeFile, screenTime)
-	img2, err2 := imaging.Decode(img2Buffer)
+	img2, _, err2 := image.Decode(img2Buffer)
 	if err2 != nil {
 		log.Printf("Failed to get a jpeg from dupe %s", err2)
 		return false, err2

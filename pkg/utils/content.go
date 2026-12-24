@@ -27,6 +27,15 @@ import (
 	"path/filepath"
 
 	"github.com/tidwall/gjson"
+
+	// Register the formats image.Decode and image.DecodeConfig can read. Without these
+	// GetImageMeta reports the files as corrupt.
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/tiff"
 )
 
 // Content Information is used as an array to dfs from a directory
