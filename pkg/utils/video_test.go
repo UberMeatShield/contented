@@ -102,6 +102,40 @@ func Test_VideoEncoding(t *testing.T) {
 	nukeFile(shouldNotEncodeTwice) // If it did encode it should error out blow it up anyway
 }
 
+func Test_H265EncodeArgs(t *testing.T) {
+	gpu := strings.Join(h265EncodeArgs("in.mp4", "out.mp4", "hevc_nvenc", true), " ")
+	assert.Equal(t, "-y -loglevel error -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda "+
+		"-i in.mp4 -c:v hevc_nvenc -tag:v hvc1 -preset slow -movflags faststart out.mp4", gpu)
+
+	cpuDecode := strings.Join(h265EncodeArgs("in.mp4", "out.mp4", "hevc_nvenc", false), " ")
+	assert.Equal(t, "-y -loglevel error -i in.mp4 -c:v hevc_nvenc -tag:v hvc1 -preset slow -movflags faststart out.mp4", cpuDecode)
+
+	software := strings.Join(h265EncodeArgs("in.mp4", "out.mp4", "libx265", true), " ")
+	assert.Equal(t, "-y -loglevel error -i in.mp4 -c:v libx265 -tag:v hvc1 out.mp4", software)
+}
+
+// Needs an NVIDIA card, run it with: make test-nvidia
+func Test_NvidiaEncoding(t *testing.T) {
+	if os.Getenv("TEST_NVIDIA") != "true" {
+		t.Skip("Set TEST_NVIDIA=true to run on a machine with an NVIDIA card")
+	}
+	srcFile := filepath.Join(config.MustGetEnvString("DIR"), "test_encoding", "SampleVideo_1280x720_1mb.mp4")
+	srcTime, _, err := GetTotalVideoLength(srcFile)
+	assert.NoError(t, err)
+
+	for _, gpuDecode := range []bool{true, false} {
+		dstFile := filepath.Join(t.TempDir(), "nvidia.mp4")
+		err := RunFfmpeg(nil, h265EncodeArgs(srcFile, dstFile, nvidiaCodec, gpuDecode)...)
+		if !assert.NoError(t, err, "gpuDecode %t", gpuDecode) {
+			continue
+		}
+		vidInfo, err := ProbeVideo(dstFile)
+		assert.NoError(t, err)
+		assert.Equal(t, "hevc", gjson.Get(vidInfo, "streams.0.codec_name").String())
+		assert.InDelta(t, srcTime, gjson.Get(vidInfo, "format.duration").Float(), 0.5)
+	}
+}
+
 func Test_VideoEncodingNotMatching(t *testing.T) {
 	srcDir, _, testFile := Get_VideoAndSetupPaths()
 	srcFile := filepath.Join(srcDir, testFile)

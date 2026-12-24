@@ -28,6 +28,7 @@ Do not commit unless asked. Leave these untracked local files alone: `notes`, `N
 - Signals are optional later. They are not required for the Angular upgrade.
 - Keep the existing real-manager test style. Tests use fixtures, Postgres, and ffmpeg. They do not use mock managers.
 - `t.Parallel()` stays off until globals are isolated.
+- Develop and test on the local Mac (Go, Node/yarn, ffmpeg). Only Postgres runs in a container day to day. Building and checking the Docker image is always the last step of a piece of work.
 
 ## Next session
 
@@ -41,7 +42,7 @@ Suggested order:
 
 Small items found during the Go pass:
 
-- NVIDIA encoding passes `-hwaccel` after the output file, where ffmpeg ignores it, so decoding is still on the CPU. Moving it before `-i` needs a machine with an NVIDIA card to test.
+- NVIDIA encoding now decodes on the GPU too, and retries with CPU decode if that fails. It still has to be checked on a Linux machine with an NVIDIA card: `make test-nvidia`.
 - `ReadFrameAsJpeg` panics when ffmpeg fails instead of returning an error.
 - `.webp` images are marked corrupt because no webp decoder is registered.
 

@@ -51,6 +51,11 @@ test-fast:
 test-media:
 	export GO_ENV=test && export DIR=$(DIR) && go run gotest.tools/gotestsum@latest --format testname ./pkg/utils
 
+# Check H.265 encoding on a machine with an NVIDIA card and an ffmpeg that has hevc_nvenc.
+.PHONY: test-nvidia
+test-nvidia:
+	export GO_ENV=test && export DIR=$(DIR) && export TEST_NVIDIA=true && go test ./pkg/utils -count=1 -v -run Test_NvidiaEncoding
+
 # Report known vulnerabilities in Go dependencies. The scanner has to be built with the go.mod toolchain.
 .PHONY: vulncheck
 vulncheck:

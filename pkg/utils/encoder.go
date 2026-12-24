@@ -165,6 +165,23 @@ func GetVideoConversionName(srcFile string) string {
 	return filepath.Join(path, newFilename)
 }
 
+// The ffmpeg encoder that runs on an NVIDIA card.
+const nvidiaCodec = "hevc_nvenc"
+
+// h265EncodeArgs builds the ffmpeg args for an encode. gpuDecode only applies to the NVIDIA codec.
+func h265EncodeArgs(srcFile string, dstFile string, codec string, gpuDecode bool) []string {
+	args := []string{"-y", "-loglevel", "error"}
+	if codec == nvidiaCodec && gpuDecode {
+		// These are input options, ffmpeg ignores them unless they are before -i
+		args = append(args, "-hwaccel", "cuda", "-hwaccel_device", "0", "-hwaccel_output_format", "cuda")
+	}
+	args = append(args, "-i", srcFile, "-c:v", codec, "-tag:v", "hvc1")
+	if codec == nvidiaCodec {
+		args = append(args, "-preset", "slow", "-movflags", "faststart")
+	}
+	return append(args, dstFile)
+}
+
 // This will check if we should convert the source file then run the ffmpeg converter
 // Returns
 //   - (msg: string) : What happened in human readable form
@@ -181,21 +198,11 @@ func ConvertVideoToH265(srcFile string, dstFile string) (string, error, bool) {
 	cfg := config.GetCfg()
 	log.Printf("About to convert %s to codec %s", reason, cfg.CodecForConversion)
 
-	// ffmpeg
-	//	-hwaccel cuvid
-	//	-hwaccel_output_format cuda
-	//	-c:v hevc_nvenc -preset slow -movflags faststart output.mp4
-
-	var encode_err error
-	if cfg.CodecForConversion == "hevc_nvenc" {
-		// TODO: hwaccel is an input option, so ffmpeg ignores it after the output file. To decode
-		// on the GPU it has to be before -i, which needs testing on a machine with an nvidia card.
-		encode_err = RunFfmpeg(nil, "-i", srcFile,
-			"-c:v", cfg.CodecForConversion, "-movflags", "faststart", "-preset", "slow", "-tag:v", "hvc1", dstFile,
-			"-hwaccel", "cuda", "-hwaccel_device", "0", "-hwaccel_output_format", "cuda", "-loglevel", "error", "-y")
-	} else {
-		encode_err = RunFfmpeg(nil, "-i", srcFile,
-			"-c:v", cfg.CodecForConversion, "-tag:v", "hvc1", dstFile, "-loglevel", "error", "-y")
+	encode_err := RunFfmpeg(nil, h265EncodeArgs(srcFile, dstFile, cfg.CodecForConversion, true)...)
+	if encode_err != nil && cfg.CodecForConversion == nvidiaCodec {
+		// The card may not be able to decode the source format, it can still do the encoding.
+		log.Printf("Encoding with GPU decode failed, retrying with CPU decode %s", encode_err)
+		encode_err = RunFfmpeg(nil, h265EncodeArgs(srcFile, dstFile, cfg.CodecForConversion, false)...)
 	}
 
 	if encode_err != nil {
