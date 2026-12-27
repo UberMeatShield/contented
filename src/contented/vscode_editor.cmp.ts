@@ -9,15 +9,14 @@ import { EditorComponent } from 'ngx-monaco-editor-v2';
 import { ContentedService } from './contented_service';
 import { GlobalBroadcast } from './global_message';
 
-// Why is it importing api.d?  Because Monaco does a bunch of css importing in the
-// javascript which breaks the hell out of angular tooling, so just get the 'shapes'
-// correct when doing a compile and move along.
 window.global ||= window;
 
-import { KeyCode, editor as MonacoEditor } from 'monaco-editor/esm/vs/editor/editor.api';
+// Types only. A value import would bundle a second copy of Monaco into main.js.
+import type { editor as MonacoEditor } from 'monaco-editor/esm/vs/editor/editor.api';
 
-//export type KeyCode = any;
-//export type MonacoEditor = any
+// Values of monaco.KeyCode.Escape and monaco.editor.ContentWidgetPositionPreference.EXACT.
+const KEY_ESCAPE = 9;
+const POSITION_EXACT = 0;
 
 import * as _ from 'lodash';
 import { Tag, VSCodeChange } from './content';
@@ -172,10 +171,8 @@ export class VSCodeEditorCmp implements OnInit {
         }, 20);
       });
 
-      // Allow Escape to unfocus. KeyCode.Escape === 9, the typing import
-      // is not defined when actually running the code itself as it is just
-      // type definition. Importing actual code == css compilation hell
-      this.monacoEditor.addCommand(KeyCode?.Escape || 9, function () {
+      // Allow Escape to unfocus.
+      this.monacoEditor.addCommand(KEY_ESCAPE, function () {
         if (document.activeElement instanceof HTMLElement) {
           document.activeElement.blur();
         }
@@ -407,12 +404,9 @@ class PlaceholderContentWidget implements MonacoEditor.IContentWidget {
   }
 
   getPosition(): MonacoEditor.IContentWidgetPosition | null {
-    // The whole typing import vs loading async via M$ is super messy.
-    const editor = MonacoEditor || (document as any).monaco?.editor;
-
     return {
       position: { lineNumber: 1, column: 1 },
-      preference: [editor?.ContentWidgetPositionPreference?.EXACT],
+      preference: [POSITION_EXACT],
     };
   }
 
