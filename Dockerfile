@@ -1,6 +1,6 @@
 # This is a multi-stage Dockerfile and requires >= Docker 17.05
 # https://docs.docker.com/engine/userguide/eng-image/multistage-build/
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 ENV GOPROXY=https://proxy.golang.org
 
@@ -38,7 +38,7 @@ RUN ls -la /contented/public && ls -la /contented/public/build/index.html
 #======================================================================================
 # Build out the main hosted container that doesn't have all the build dependencies
 #======================================================================================
-FROM golang:1.25-alpine
+FROM golang:1.27-alpine
 RUN apk add --no-cache bash ca-certificates ffmpeg
 RUN mkdir -p /app/contented/
 RUN mkdir -p /public/build/

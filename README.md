@@ -16,7 +16,7 @@ See [docs/architecture.md](docs/architecture.md) for packages, managers, API gro
 
 ## Requirements
 
-- Go (this module currently declares `1.25`)
+- Go (this module currently declares `1.27`)
 - Node.js and Yarn
 - ffmpeg on `PATH` (previews, screens, encoding, duplicate checks)
 - Optional: Docker, for Postgres
@@ -143,6 +143,6 @@ These work in the browse UI when focus is not in an input:
 
 The current follow-up plan is in [docs/planning/contented-follow-up.md](docs/planning/contented-follow-up.md).
 
-The module is on Go 1.25 while current Go is 1.27. Gin, GORM, and related libraries can be bumped in a later pass. The UI is Angular 19 with NgModules and RxJS Observables. A later Angular upgrade can stay on Observables for HTTP, search debounce, and router/form streams; signals are optional.
+The UI is Angular 19 with NgModules and RxJS Observables. A later Angular upgrade can stay on Observables for HTTP, search debounce, and router/form streams; signals are optional.
 
 Known leftovers that are documented rather than rewritten here: the manager is constructed per request, the task queue is in-process and is lost on restart, and some Ansible/Vagrant files still mention Buffalo.

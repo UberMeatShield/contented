@@ -8,15 +8,14 @@ import (
 	"contented/pkg/models"
 	"errors"
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
-	"github.com/disintegration/imaging"
 	"github.com/tidwall/gjson"
-	ffmpeg "github.com/u2takey/ffmpeg-go"
 	"github.com/vitali-fedulov/images4"
 )
 
@@ -83,7 +82,7 @@ func IsValidVideo(srcFile string) (string, int64, error, string) {
 
 // Expand this into something that can trim down the video info to the little bits we care about
 func GetVideoInfo(srcFile string) (string, error) {
-	return ffmpeg.Probe(srcFile)
+	return ProbeVideo(srcFile)
 }
 
 /**
@@ -166,6 +165,23 @@ func GetVideoConversionName(srcFile string) string {
 	return filepath.Join(path, newFilename)
 }
 
+// The ffmpeg encoder that runs on an NVIDIA card.
+const nvidiaCodec = "hevc_nvenc"
+
+// h265EncodeArgs builds the ffmpeg args for an encode. gpuDecode only applies to the NVIDIA codec.
+func h265EncodeArgs(srcFile string, dstFile string, codec string, gpuDecode bool) []string {
+	args := []string{"-y", "-loglevel", "error"}
+	if codec == nvidiaCodec && gpuDecode {
+		// These are input options, ffmpeg ignores them unless they are before -i
+		args = append(args, "-hwaccel", "cuda", "-hwaccel_device", "0", "-hwaccel_output_format", "cuda")
+	}
+	args = append(args, "-i", srcFile, "-c:v", codec, "-tag:v", "hvc1")
+	if codec == nvidiaCodec {
+		args = append(args, "-preset", "slow", "-movflags", "faststart")
+	}
+	return append(args, dstFile)
+}
+
 // This will check if we should convert the source file then run the ffmpeg converter
 // Returns
 //   - (msg: string) : What happened in human readable form
@@ -182,28 +198,11 @@ func ConvertVideoToH265(srcFile string, dstFile string) (string, error, bool) {
 	cfg := config.GetCfg()
 	log.Printf("About to convert %s to codec %s", reason, cfg.CodecForConversion)
 
-	// ffmpeg
-	//	-hwaccel cuvid
-	//	-hwaccel_output_format cuda
-	//	-c:v hevc_nvenc -preset slow -movflags faststart output.mp4
-	// Might need a new version of the ffmpeg-go library
-
-	var encode_err error
-	if cfg.CodecForConversion == "hevc_nvenc" {
-		kwArgs := ffmpeg.KwArgs{"c:v": cfg.CodecForConversion, "tag:v": "hvc1", "preset": "slow", "movflags": "faststart"}
-
-		encode_err = ffmpeg.Input(srcFile).
-			Output(dstFile, kwArgs).
-			GlobalArgs("-hwaccel", "cuda").
-			GlobalArgs("-hwaccel_device", fmt.Sprintf("%d", 0)).
-			GlobalArgs("-hwaccel_output_format", "cuda").
-			GlobalArgs("-loglevel", "quiet").
-			OverWriteOutput().ErrorToStdOut().Run()
-	} else {
-		encode_err = ffmpeg.Input(srcFile).
-			Output(dstFile, ffmpeg.KwArgs{"c:v": cfg.CodecForConversion, "tag:v": "hvc1"}).
-			GlobalArgs("-loglevel", "quiet").
-			OverWriteOutput().ErrorToStdOut().Run()
+	encode_err := RunFfmpeg(nil, h265EncodeArgs(srcFile, dstFile, cfg.CodecForConversion, true)...)
+	if encode_err != nil && cfg.CodecForConversion == nvidiaCodec {
+		// The card may not be able to decode the source format, it can still do the encoding.
+		log.Printf("Encoding with GPU decode failed, retrying with CPU decode %s", encode_err)
+		encode_err = RunFfmpeg(nil, h265EncodeArgs(srcFile, dstFile, cfg.CodecForConversion, false)...)
 	}
 
 	if encode_err != nil {
@@ -265,13 +264,13 @@ func IsDuplicateVideo(encodedFile string, dupeFile string) (bool, error) {
 
 func VideoDiffFrames(encodedFile string, dupeFile string, screenTime int) (bool, error) {
 	img1Buffer, _ := ReadSeekScreen(encodedFile, screenTime)
-	img1, err1 := imaging.Decode(img1Buffer)
+	img1, _, err1 := image.Decode(img1Buffer)
 	if err1 != nil {
 		log.Printf("Failed to get a jpeg from encoded %s", err1)
 		return false, err1
 	}
 	img2Buffer, _ := ReadSeekScreen(dupeFile, screenTime)
-	img2, err2 := imaging.Decode(img2Buffer)
+	img2, _, err2 := image.Decode(img2Buffer)
 	if err2 != nil {
 		log.Printf("Failed to get a jpeg from dupe %s", err2)
 		return false, err2

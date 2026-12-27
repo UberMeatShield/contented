@@ -11,10 +11,7 @@ import (
 	"fmt"
 	"log"
 	"net/url"
-	"strconv"
 	"strings"
-
-	"github.com/lib/pq"
 )
 
 // DB version of content management
@@ -291,10 +288,10 @@ func (cm ContentManagerDB) LoadRelatedScreens(content *models.Contents) (models.
 	if content == nil || len(*content) == 0 {
 		return nil, nil
 	}
-	videoIds := []string{}
+	videoIds := []int64{}
 	for _, mc := range *content {
 		if strings.Contains(mc.ContentType, "video") {
-			videoIds = append(videoIds, strconv.FormatInt(mc.ID, 10))
+			videoIds = append(videoIds, mc.ID)
 		}
 	}
 	if len(videoIds) == 0 {
@@ -304,7 +301,7 @@ func (cm ContentManagerDB) LoadRelatedScreens(content *models.Contents) (models.
 	tx := cm.GetConnection()
 
 	screens := &models.Screens{}
-	q := tx.Where(`content_id = any($1)`, pq.Array(videoIds)).Find(screens)
+	q := tx.Where("content_id IN ?", videoIds).Find(screens)
 	if q.Error != nil {
 		log.Printf("Error loading video screens %s", q.Error)
 		return nil, q.Error
