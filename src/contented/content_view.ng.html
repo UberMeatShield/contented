@@ -1,12 +1,13 @@
 <div class="content-view-cmp">
-  <div class="content-view-fullscreen" *ngIf="content">
-    <contented-view [content]=content [visible]="true">
-    </contented-view>
-  </div>
-  <div class="loading" *ngIf="loading">
-    Loading...
-  </div>
-  <div class="error" *ngIf="error">
-    {{error}}
-  </div>
+  @if (content) {
+    <div class="content-view-fullscreen">
+      <contented-view [content]="content" [visible]="true"> </contented-view>
+    </div>
+  }
+  @if (loading) {
+    <div class="loading">Loading...</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 </div>
