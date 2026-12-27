@@ -1,0 +1,14 @@
+---
+description: Develop and test on the local Mac; leave Docker image work until last
+alwaysApply: true
+---
+
+# Local first, Docker last
+
+Run builds, tests, and the app directly on the Mac with the local Go, Node/yarn, and ffmpeg. Use the `make` targets such as `make test-fast`, `make ngtest`, and `make dev`.
+
+The Node version is in `.nvmrc`. If `node -v` does not match it, run `source ~/.nvm/nvm.sh && nvm use` before any `yarn`, `ng`, or `make` command in that shell.
+
+Do not build or run Docker images to check ordinary changes. The one container used day to day is Postgres: `docker compose up -d db`.
+
+When a change affects the image (`Dockerfile`, Go/Node/ffmpeg versions, static file paths), make it work locally first. Build and check the image once, as the last step.

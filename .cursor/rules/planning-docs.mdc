@@ -1,0 +1,10 @@
+---
+description: Write project planning documents under docs/planning
+alwaysApply: true
+---
+
+# Planning documents
+
+Write planning documents to `docs/planning/` as Markdown files.
+
+Use that folder rather than `docs/plan`. Use a short descriptive filename. Keep the active plan on disk so a later session can continue from it.
