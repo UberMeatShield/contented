@@ -20,7 +20,10 @@ describe('Tagging syntax', () => {
     // Monaco's theme service needs matchMedia, which jsdom does not have.
     (window as any).matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
 
-    monaco = await import('monaco-editor/esm/vs/editor/editor.api');
+    // It also needs the CSS object, which jsdom does not have either.
+    (globalThis as any).CSS ??= { escape: (text: string) => text, supports: () => false };
+
+    monaco = await import('monaco-editor/editor/editor.api');
     (window as any).monaco = monaco;
     new TagLang().setMonacoLanguage(LANGUAGE, KEYWORDS, TYPE_KEYWORDS);
   });

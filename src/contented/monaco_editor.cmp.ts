@@ -13,7 +13,7 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import type { editor as MonacoEditor } from 'monaco-editor/esm/vs/editor/editor.api';
+import type { editor as MonacoEditor } from 'monaco-editor/editor';
 import { GlobalBroadcast } from './global_message';
 import { loadMonaco } from './monaco_loader';
 

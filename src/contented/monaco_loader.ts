@@ -1,5 +1,5 @@
 // Loads Monaco the first time an editor is shown, so it stays out of main.js.
-import type * as Monaco from 'monaco-editor/esm/vs/editor/editor.api';
+import type * as Monaco from 'monaco-editor/editor';
 import { TagLang } from './tagging_syntax';
 
 let loading: Promise<typeof Monaco> | undefined;
@@ -17,9 +17,12 @@ async function load(): Promise<typeof Monaco> {
     getWorker: () => new Worker(new URL('./monaco.worker', import.meta.url), { type: 'module' }),
   };
 
-  // All of the editor features without the bundled languages.
-  // @ts-expect-error There are no types for this entry point, they are the same as editor.api.
-  const [monaco] = await Promise.all([import('monaco-editor/esm/vs/editor/edcore.main'), loadStyles()]);
+  // The editor and its features, without the bundled languages.
+  const [monaco] = await Promise.all([
+    import('monaco-editor/editor'),
+    import('monaco-editor/features/register.all'),
+    loadStyles(),
+  ]);
 
   // TagLang and VSCodeEditorCmp.getTokens read it from here.
   (window as any).monaco = monaco;

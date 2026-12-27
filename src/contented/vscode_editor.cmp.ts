@@ -11,7 +11,7 @@ import { GlobalBroadcast } from './global_message';
 window.global ||= window;
 
 // Types only. A value import would bundle a second copy of Monaco into main.js.
-import type { editor as MonacoEditor } from 'monaco-editor/esm/vs/editor/editor.api';
+import type { editor as MonacoEditor } from 'monaco-editor/editor';
 
 // Values of monaco.KeyCode.Escape and monaco.editor.ContentWidgetPositionPreference.EXACT.
 const KEY_ESCAPE = 9;
