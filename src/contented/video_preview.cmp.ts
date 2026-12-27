@@ -80,7 +80,7 @@ export class VideoPreviewCmp implements OnInit {
   }
 
   // Rather than window I should probably make it the containing dom element?
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions(): void {
     const { width, height } = getWindowSizes();
 

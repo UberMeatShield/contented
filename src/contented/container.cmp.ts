@@ -165,7 +165,7 @@ export class ContainerCmp implements OnInit, OnDestroy {
   }
 
   // TODO: Being called abusively in the constructor rather than on page resize events
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     // This should be based on the container not the window
     // but unfortunately we call it before it is in the dom and visible

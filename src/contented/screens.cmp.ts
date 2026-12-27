@@ -86,7 +86,7 @@ export class ScreensCmp implements OnInit {
   }
 
   // Should grab the content dimensions
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     // TODO: Should this base the screen sizing on dom container vs the overall window?
     if (!this.screens) {

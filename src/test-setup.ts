@@ -1,7 +1,7 @@
 import '@analogjs/vitest-angular/setup-zone';
 
-import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@angular/platform-browser-dynamic/testing';
-import { getTestBed } from '@angular/core/testing';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+import { provideZoneChangeDetection } from '@angular/core';
 import { vi } from 'vitest';
 
 // analogjs stops an annoying warning about angular material styles in tests
@@ -19,4 +19,5 @@ Object.defineProperty(window, 'getComputedStyle', {
 // Rendering Monaco needs a real browser, make ui-check covers that. In tests the editor never finishes loading.
 vi.mock('./contented/monaco_loader', () => ({ loadMonaco: () => new Promise(() => {}) }));
 
-getTestBed().initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
+// Angular is zoneless by default since version 21, the app and its tests still use zone.js.
+setupTestBed({ zoneless: false, providers: [provideZoneChangeDetection()] });

@@ -1,4 +1,4 @@
-import { fakeAsync, getTestBed, tick, ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { fakeAsync, getTestBed, ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpParams } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -74,22 +74,20 @@ describe('TestingContentViewCmp', () => {
     expect(el).toBeDefined('We should have a top level element');
   });
 
-  it('Fully handles routing arguments', fakeAsync(() => {
+  it('Fully handles routing arguments', async () => {
     // Should just setup other ajax calls
     fixture.detectChanges();
 
     let id = 'FakeUUID';
     let url = `/ui/view/${id}`;
-    router.navigate([url]);
-    tick(100);
+    await router.navigate([url]);
     expect(router.url).toBe(url);
     fixture.detectChanges();
 
     // TODO: Make a test that actually works with the damn activated route params
     // The route subscription doesn't actually seem to change or happen in tests.
-    tick(1000);
     // expect(comp.contentID).toEqual(id);
-  }));
+  });
 
   it('Can load up a content ID and will render the correct elements', () => {
     fixture.detectChanges();

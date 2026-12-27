@@ -205,7 +205,7 @@ export class SearchCmp implements OnInit {
   }
 
   // TODO: Being called abusively in the content rather than on page resize events
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     const { width, height } = getWindowSizes();
 

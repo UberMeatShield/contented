@@ -141,7 +141,7 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     // Probably should just set it via dom calculation of the actual parent
     // container?  Maybe?  but then I actually DO want scroll in some cases.
