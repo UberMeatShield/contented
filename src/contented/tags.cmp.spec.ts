@@ -45,7 +45,7 @@ describe('Testing TagsCmp', () => {
 
     de = fixture.debugElement.query(By.css('.tags-cmp'));
     el = de.nativeElement;
-    router = TestBed.get(Router);
+    router = TestBed.inject(Router);
     router.initialNavigation();
   }));
 

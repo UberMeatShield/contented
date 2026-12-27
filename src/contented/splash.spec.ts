@@ -45,7 +45,7 @@ describe('TestingSplashCmp', () => {
 
     de = fixture.debugElement.query(By.css('.splash-cmp'));
     el = de.nativeElement;
-    router = TestBed.get(Router);
+    router = TestBed.inject(Router);
     router.initialNavigation();
   }));
 
