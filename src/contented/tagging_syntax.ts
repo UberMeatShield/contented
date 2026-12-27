@@ -79,9 +79,20 @@ export let TAGGING_SYNTAX = {
   // Complex tokenizer example (awkward to use with other matchers)
   tokenizer: {
     root: [
-      // to show sections names nicely
       [mailFormat, 'type.identifier'],
-      [/^[A-Z].*\./, 'type.identifier'],
+
+      // Section names: a line that is only one capitalized word and a period, like "Experience."
+      // It must not match whole sentences, that would hide every tag inside them.
+      [
+        /^([A-Z]\w*)\.$/,
+        {
+          cases: {
+            '$1@keywords': 'keyword',
+            '$1@typeKeywords': 'type',
+            '@default': 'type.identifier',
+          },
+        },
+      ],
 
       // MultiWord tags would need to have a different matcher (and remove the hack)
       // whitespace
