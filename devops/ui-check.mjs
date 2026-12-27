@@ -1,0 +1,305 @@
+// Browser checks for the parts jsdom cannot cover: Monaco typing, tag detection, focus and page loads.
+//
+// Needs the app running with the mock content (make dev), a production build (make typescript),
+// and Google Chrome. Uses real key events. Writes are intercepted, so no app data is changed.
+//
+//   make ui-check
+//   APP_URL=http://localhost:8080 CHROME=/path/to/chrome SHOTS=/tmp/shots node devops/ui-check.mjs
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const APP = process.env.APP_URL || 'http://localhost:8080';
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const SHOTS = process.env.SHOTS;
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const results = [];
+function check(name, ok, detail) {
+  results.push(!!ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `  got: ${JSON.stringify(detail)}`}`);
+}
+
+async function startChrome() {
+  const profile = mkdtempSync(join(tmpdir(), 'ui-check-'));
+  const proc = spawn(CHROME, [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--window-size=1400,1000',
+    'about:blank',
+  ]);
+  const wsUrl = await new Promise((resolve, reject) => {
+    let log = '';
+    proc.on('error', reject);
+    proc.on('exit', code => reject(new Error(`Chrome exited with ${code}\n${log}`)));
+    proc.stderr.on('data', data => {
+      log += data;
+      const match = log.match(/DevTools listening on (ws:\S+)/);
+      if (match) resolve(match[1]);
+    });
+  });
+  const stop = async () => {
+    const exited = new Promise(resolve => proc.once('exit', resolve));
+    proc.kill();
+    await exited;
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+  return { wsUrl, stop };
+}
+
+async function openPage(wsUrl) {
+  const { host } = new URL(wsUrl);
+  const targets = await (await fetch(`http://${host}/json`)).json();
+  const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = reject;
+  });
+
+  let nextId = 0;
+  const pending = new Map();
+  const page = { errors: [], requests: [], writes: [] };
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+
+  ws.onmessage = ({ data }) => {
+    const msg = JSON.parse(data);
+    if (msg.id) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      return msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
+    }
+    const p = msg.params;
+    if (msg.method === 'Runtime.exceptionThrown') {
+      page.errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text);
+    } else if (msg.method === 'Runtime.consoleAPICalled' && p.type === 'error') {
+      page.errors.push(p.args.map(a => a.value ?? a.description).join(' '));
+    } else if (msg.method === 'Network.requestWillBeSent') {
+      page.requests.push(p.request.url);
+    } else if (msg.method === 'Fetch.requestPaused') {
+      const { method, url, postData } = p.request;
+      if (method === 'GET') {
+        send('Fetch.continueRequest', { requestId: p.requestId });
+      } else {
+        page.writes.push({ method, url, body: postData });
+        send('Fetch.fulfillRequest', {
+          requestId: p.requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+          body: Buffer.from(postData || '{}').toString('base64'),
+        });
+      }
+    }
+  };
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/*' }] });
+
+  page.eval = async expression => {
+    const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description);
+    return res.result.value;
+  };
+  // Returns the last value either way, so a failed check can report what it saw.
+  page.waitFor = async (expression, test = Boolean, timeout = 8000) => {
+    const end = Date.now() + timeout;
+    let value;
+    do {
+      value = await page.eval(expression);
+      if (test(value)) break;
+      await sleep(50);
+    } while (Date.now() < end);
+    return value;
+  };
+  page.goto = async path => {
+    page.errors.length = 0;
+    page.requests.length = 0;
+    page.writes.length = 0;
+    await send('Page.navigate', { url: APP + path });
+    await sleep(300);
+    await page.waitFor(`document.readyState === 'complete'`);
+  };
+  page.click = async selector => {
+    const box = await page.eval(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      el.scrollIntoView({ block: 'center' });
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    if (!box) throw new Error(`Nothing to click at ${selector}`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await send('Input.dispatchMouseEvent', { type, ...box, button: 'left', clickCount: 1 });
+    }
+  };
+  page.key = async (key, keyCode, extra = {}) => {
+    const event = { key, code: extra.code || key, windowsVirtualKeyCode: keyCode, ...extra };
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  };
+  page.type = async text => {
+    for (const char of text) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: char, text: char });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: char });
+    }
+  };
+  page.clear = async () => {
+    await page.key('a', 65, { code: 'KeyA', modifiers: 4, commands: ['selectAll'] });
+    await page.key('Backspace', 8, { commands: ['deleteBackward'] });
+  };
+  page.resize = (width, height) =>
+    send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  page.shot = async name => {
+    if (!SHOTS) return;
+    mkdirSync(SHOTS, { recursive: true });
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
+  };
+  return page;
+}
+
+const LINES = `document.querySelector('.monaco-editor .view-lines')`;
+const TEXT = `(${LINES}?.innerText || '').replace(/\\u00a0/g, ' ').trim()`;
+const FOCUSED = `!!document.activeElement?.closest('.monaco-editor')`;
+const TAGS = `[...document.querySelectorAll('.vs-code-tagging .content-tag')].map(e => e.textContent.trim()).sort().join()`;
+const HIGHLIGHTED = `(() => {
+  const spans = [...document.querySelectorAll('.monaco-editor .view-line span span')];
+  const color = word => {
+    const span = spans.find(s => s.textContent.trim() === word);
+    return span && getComputedStyle(span).color;
+  };
+  return { tag: color('python'), plain: getComputedStyle(${LINES}.querySelector('.view-line > span')).color,
+    words: spans.map(s => s.textContent) };
+})()`;
+const SUGGESTIONS = `[...document.querySelectorAll('.suggest-widget.visible .monaco-list-row .label-name')].map(e => e.textContent).join()`;
+const PLACEHOLDER = `[...document.querySelectorAll('.monaco-editor .contentWidgets *')]
+  .some(e => e.textContent === 'Search by tag or full string' && e.getBoundingClientRect().width > 0)`;
+
+async function checkEditor(page, ids) {
+  await page.goto(`/admin_ui/editor_content/${ids.image}`);
+  check('editor renders', await page.waitFor(`!!${LINES}`));
+  await page.waitFor(`!!document.querySelector('.vs-code-tagging')`);
+  await sleep(500);
+
+  await page.click('vscode-editor-cmp .monaco-editor .view-lines');
+  check('editor takes focus on click', await page.waitFor(FOCUSED));
+  await page.clear();
+  await page.type('notes on EC2 with GitLab and python ');
+  let tags = await page.waitFor(TAGS, v => v === 'EC2,GitLab,python');
+  check('typed tags are listed', tags === 'EC2,GitLab,python', tags);
+  const colors = await page.eval(HIGHLIGHTED);
+  check('tags are highlighted', colors.tag && colors.tag !== colors.plain, colors);
+  await page.shot('editor');
+
+  await page.clear();
+  tags = await page.waitFor(TAGS, v => v === '');
+  check('clearing the text clears the tags', tags === '', tags);
+
+  await page.type('Uses python and aws. Then ruby ');
+  tags = await page.waitFor(TAGS, v => v === 'aws,python,ruby');
+  check('tags in a capitalized sentence are listed', tags === 'aws,python,ruby', tags);
+
+  await page.click('button[title="Save the description"]');
+  await sleep(300);
+  const saved = page.writes.find(w => w.method === 'PUT');
+  check('save sends the typed description', saved?.body?.includes('Uses python and aws. Then ruby'), page.writes);
+
+  await page.click('vscode-editor-cmp .monaco-editor .view-lines');
+  await page.clear();
+  await page.type('Ang');
+  const suggestions = await page.waitFor(SUGGESTIONS, v => v.includes('Angular.io'));
+  check('suggestions list Angular and Angular.io', /Angular(,|$)/.test(suggestions) && suggestions.includes('Angular.io'), suggestions);
+  await page.shot('suggestions');
+
+  await page.key('Escape', 27);
+  await sleep(200);
+  if (await page.eval(FOCUSED)) await page.key('Escape', 27); // The first one can close the suggestions
+  check('Escape leaves the editor', !(await page.waitFor(FOCUSED, v => !v, 2000)));
+  check('no errors in the editor page', page.errors.length === 0, page.errors);
+}
+
+async function checkSearch(page) {
+  await page.goto('/ui/search');
+  check('search placeholder shows', await page.waitFor(PLACEHOLDER));
+  await sleep(1000);
+  await page.click('tags-cmp .monaco-editor .view-lines');
+  await page.waitFor(FOCUSED);
+  page.requests.length = 0;
+  await page.type('large aws ');
+  check('search placeholder goes away on typing', !(await page.waitFor(PLACEHOLDER, v => !v, 2000)));
+  await sleep(1200);
+  const searches = page.requests.filter(u => u.includes('/api/search')).map(u => new URL(u).searchParams.get('search'));
+  check('fast typing sends one search with the full text', searches.length === 1 && searches[0].trim() === 'large aws', searches);
+  await page.shot('search');
+  check('no errors in the search page', page.errors.length === 0, page.errors);
+
+  await page.goto('/ui/search?searchText=large');
+  const text = await page.waitFor(TEXT, v => v === 'large');
+  check('search text from the URL is shown', text === 'large', text);
+}
+
+async function checkReadOnlyText(page, ids) {
+  await page.goto(`/ui/content/${ids.text}`);
+  const before = await page.waitFor(TEXT, v => v.length > 0);
+  check('text content is shown', before.length > 0, before);
+  await page.shot('text');
+  await page.resize(900, 800);
+  await sleep(500);
+  check('text is still shown after a resize', (await page.eval(TEXT)).length > 0);
+  await page.resize(1400, 1000);
+  check('no errors in the text page', page.errors.length === 0, page.errors);
+}
+
+async function checkPages(page, ids) {
+  const pages = {
+    splash: ['/ui/splash', '.splash-cmp mat-card'],
+    browse: [`/ui/browse/${ids.container}/0`, 'container-cmp img, contented-view img'],
+    content: [`/ui/content/${ids.image}`, 'contented-view img'],
+    video: ['/ui/video', 'video-preview-cmp'],
+    'video edit': [`/admin_ui/editor_content/${ids.video}`, 'video-preview-cmp'],
+    containers: ['/admin_ui/containers', 'admin-containers mat-card, admin-containers-cmp mat-card, mat-card'],
+    tasks: ['/admin_ui/tasks', 'task-request-cmp'],
+    'admin search': ['/admin_ui/search', 'preview-content-cmp, .monaco-editor'],
+  };
+  for (const [name, [path, selector]] of Object.entries(pages)) {
+    await page.goto(path);
+    check(`${name} page renders`, await page.waitFor(`!!document.querySelector(${JSON.stringify(selector)})`), path);
+    await sleep(700);
+    check(`${name} page has no errors`, page.errors.length === 0, page.errors);
+    await page.shot(name.replace(' ', '-'));
+  }
+}
+
+const json = async path => (await fetch(APP + path)).json();
+const contents = (await json('/api/contents?per_page=200')).results;
+const byType = type => contents.find(c => c.content_type.startsWith(type) && !c.corrupt)?.id;
+const ids = {
+  image: byType('image/png'),
+  video: byType('video/'),
+  text: byType('text/'),
+  container: (await json('/api/containers')).results[0].id,
+};
+
+const chrome = await startChrome();
+try {
+  const page = await openPage(chrome.wsUrl);
+  await page.resize(1400, 1000);
+  await checkEditor(page, ids);
+  await checkSearch(page);
+  await checkReadOnlyText(page, ids);
+  await checkPages(page, ids);
+} finally {
+  await chrome.stop();
+}
+const failed = results.filter(ok => !ok).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exitCode = failed ? 1 : 0;

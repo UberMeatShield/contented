@@ -70,6 +70,11 @@ ngtest:
 	make monaco-copy
 	yarn run ng test
 
+# Browser checks for the Monaco editor and page loads. Needs Google Chrome, make typescript and a running make dev.
+.PHONY: ui-check
+ui-check:
+	node devops/ui-check.mjs
+
 # Often a run with eslint --fix will actually handle just about everything
 .PHONY: lint
 lint:
