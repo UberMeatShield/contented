@@ -7,7 +7,6 @@ import { ActivatedRoute, Router, ParamMap } from '@angular/router';
 import { FormBuilder, NgForm, FormControl, FormGroup, Validators } from '@angular/forms';
 import { finalize, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatRipple } from '@angular/material/core';
-import { EditorComponent } from 'ngx-monaco-editor-v2';
 import { ContentedService } from './contented_service';
 import { Content } from './content';
 import { Container } from './container';
@@ -20,8 +19,6 @@ import * as _ from 'lodash';
   standalone: false,
 })
 export class SplashCmp implements OnInit {
-  @ViewChild('EDITOR') editor?: EditorComponent;
-
   @Input() editForm?: FormGroup;
   @Input() editorValue: string = '';
   @Input() descriptionControl?: FormControl<string | null>;

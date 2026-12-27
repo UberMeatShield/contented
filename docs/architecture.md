@@ -78,7 +78,7 @@ ffmpeg must be installed. libvmaf and 1-second SSIM hashing are not used.
 
 ## Frontend
 
-The Angular app is an NgModule SPA under `src/`. It uses RxJS Observables and `HttpClient`, not signals or NgRx. `make typescript` writes `public/build`. `make monaco-copy` writes tagging editor assets to `public/static`. Gin serves those directories and returns `index.html` for UI routes.
+The Angular app is an NgModule SPA under `src/`. It uses RxJS Observables and `HttpClient`, not signals or NgRx. `make typescript` writes `public/build`. The build includes the Monaco tagging editor as a separate chunk that loads when an editor is shown. Gin serves `public/build` and returns `index.html` for UI routes.
 
 Dev loop: `make ngdev` watches the Angular build; `make dev` runs Gin.
 

@@ -29,10 +29,8 @@ ADD . .
 
 # Clear out any Mac or other OS binaries from an external install
 RUN rm -rf public && rm -rf node_modules && mkdir -p public
-RUN apt-get update && apt-get install -y rsync && rm -rf /var/lib/apt/lists/*
 RUN yarn install
 RUN make typescript
-RUN make monaco-copy
 RUN ls -la /contented/public && ls -la /contented/public/build/index.html
 
 #======================================================================================
@@ -48,7 +46,6 @@ COPY .env .
 
 COPY --from=builder /src/contented/bin/contented /usr/bin/contented
 COPY --from=angular /contented/public/build /public/build
-COPY --from=angular /contented/public/static /public/static
 RUN chmod +x /usr/bin/contented
 
 # Uncomment to run the binary in "production" mode:

@@ -79,8 +79,10 @@ async function openPage(wsUrl) {
     const p = msg.params;
     if (msg.method === 'Runtime.exceptionThrown') {
       page.errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text);
-    } else if (msg.method === 'Runtime.consoleAPICalled' && p.type === 'error') {
-      page.errors.push(p.args.map(a => a.value ?? a.description).join(' '));
+    } else if (msg.method === 'Runtime.consoleAPICalled') {
+      const text = p.args.map(a => a.value ?? a.description).join(' ');
+      // Monaco only warns when its worker does not start, and then runs that code on the page.
+      if (p.type === 'error' || (p.type === 'warning' && /web ?worker/i.test(text))) page.errors.push(text);
     } else if (msg.method === 'Network.requestWillBeSent') {
       page.requests.push(p.request.url);
     } else if (msg.method === 'Fetch.requestPaused') {
@@ -143,7 +145,7 @@ async function openPage(wsUrl) {
   };
   page.key = async (key, keyCode, extra = {}) => {
     const event = { key, code: extra.code || key, windowsVirtualKeyCode: keyCode, ...extra };
-    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    await send('Input.dispatchKeyEvent', { type: extra.text ? 'keyDown' : 'rawKeyDown', ...event });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   };
   page.type = async text => {
@@ -215,10 +217,22 @@ async function checkEditor(page, ids) {
 
   await page.click('vscode-editor-cmp .monaco-editor .view-lines');
   await page.clear();
+  const height = `document.querySelector('.monaco-editor').getBoundingClientRect().height`;
+  const before = await page.eval(height);
+  for (let i = 0; i < 12; i++) {
+    await page.type('x');
+    await page.key('Enter', 13, { text: '\r' });
+  }
+  const after = await page.waitFor(height, v => v > before);
+  check('editor grows with the text', after > before, { before, after });
+
+  await page.clear();
   await page.type('Ang');
   const suggestions = await page.waitFor(SUGGESTIONS, v => v.includes('Angular.io'));
   check('suggestions list Angular and Angular.io', /Angular(,|$)/.test(suggestions) && suggestions.includes('Angular.io'), suggestions);
   await page.shot('suggestions');
+  const workers = `performance.getEntriesByType('resource').filter(r => /worker/i.test(r.name)).map(r => r.name)`;
+  check('Monaco worker is loaded', (await page.eval(workers)).length > 0);
 
   await page.key('Escape', 27);
   await sleep(200);

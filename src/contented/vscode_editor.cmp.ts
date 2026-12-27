@@ -5,7 +5,6 @@
 import { Component, OnInit, Input, Output, EventEmitter, ViewChild, ElementRef } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { EditorComponent } from 'ngx-monaco-editor-v2';
 import { ContentedService } from './contented_service';
 import { GlobalBroadcast } from './global_message';
 
@@ -27,9 +26,6 @@ import { Tag, VSCodeChange } from './content';
   standalone: false,
 })
 export class VSCodeEditorCmp implements OnInit {
-  // The mix of actual M$ monaco types and the ngx-monaco-editor-v2 is a little hard to
-  // grok. The M$ types are nice to have in for complex things but the naming gets confusing.
-  @ViewChild('vseditor') editor?: EditorComponent;
   @ViewChild('container') container?: ElementRef<HTMLDivElement>;
 
   @Input() editForm?: FormGroup;
@@ -79,8 +75,6 @@ export class VSCodeEditorCmp implements OnInit {
     this.editForm.addControl('description', control);
     this.editorValue = this.editorValue || control.value;
     this.descriptionControl = control as FormControl<string>; // Sketchy...
-
-    this.monacoDigestHackery();
   }
 
   loadTags() {
@@ -102,34 +96,6 @@ export class VSCodeEditorCmp implements OnInit {
     });
   }
 
-  // The onInit from monaco pulls us OUT of a proper digest detection, so if I set initialized
-  // directly in the 'afterMonacoInit' it is not detected till an edit.  This gets us insight into
-  // if the monacoEditor is present and fixes any digest loop redraw errors...
-  monacoDigestHackery(count: number = 0) {
-    _.delay(() => {
-      if (this.monacoEditor || count > 4) {
-        this.initialized = true; // Eventually we want to give up.. probably the editor bailed.
-      } else {
-        this.monacoDigestHackery(count + 1);
-      }
-    }, 500);
-  }
-
-  isInitialized() {
-    let self = this;
-    function monacoPoller(resolve: (value: boolean) => void, reject: (reason?: any) => void) {
-      if (self.initialized) {
-        resolve(self.initialized);
-      } else {
-        setTimeout(() => monacoPoller(resolve, reject), 500);
-      }
-    }
-
-    return new Promise((resolve: (value: boolean) => void, reject: (reason?: any) => void) => {
-      monacoPoller(resolve, reject);
-    });
-  }
-
   setReadOnly(state: boolean) {
     this.readOnly = state;
     if (this.monacoEditor) {
@@ -147,38 +113,33 @@ export class VSCodeEditorCmp implements OnInit {
   // The pure Monaco part is definitely worth an indepenent component (I think)
   afterMonacoInit(editorInstance: MonacoEditor.IStandaloneCodeEditor) {
     this.monacoEditor = editorInstance;
+    this.initialized = true;
 
     // This is a little awkward but we need to be able to change the form control
-    if (this.editor) {
-      this.changeEmitter.pipe(distinctUntilChanged(), debounceTime(10)).subscribe({
-        next: (evt: VSCodeChange) => {
-          this.editForm?.get('description')?.setValue(evt.value);
-        },
-        error: err => {
-          GlobalBroadcast.error('Monaco init failed', err);
-        },
-      });
+    this.changeEmitter.pipe(distinctUntilChanged(), debounceTime(10)).subscribe({
+      next: (evt: VSCodeChange) => {
+        this.editForm?.get('description')?.setValue(evt.value);
+      },
+      error: err => {
+        GlobalBroadcast.error('Monaco init failed', err);
+      },
+    });
 
-      // Probably need a post render or other change modifier manually if there is a value
-      this.editor.registerOnChange((val: string) => {
-        // This is awkward... the on change can call BEFORE the token / model is
-        // fully updated so the tokens do not get updated correctly.
-        _.delay(() => {
-          this.changeEmitter.emit({
-            tags: this.getTokens(),
-            value: val,
-          });
-        }, 20);
-      });
-
-      // Allow Escape to unfocus.
-      this.monacoEditor.addCommand(KEY_ESCAPE, function () {
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
-      });
-    }
+    // Allow Escape to unfocus.
+    this.monacoEditor.addCommand(KEY_ESCAPE, function () {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
     this.afterMonaco();
+  }
+
+  editorChanged(value: string) {
+    // This is awkward... the on change can call BEFORE the token / model is
+    // fully updated so the tokens do not get updated correctly.
+    _.delay(() => {
+      this.changeEmitter.emit({ tags: this.getTokens(), value });
+    }, 20);
   }
 
   // TokenType match must be set smarter.
@@ -308,7 +269,6 @@ export class VSCodeEditorCmp implements OnInit {
 
   createPlaceholder(placeholder: string, editor: MonacoEditor.ICodeEditor) {
     // Need to make it so the placeholder cannot be clicked
-    //console.log("Placeholder", placeholder, editor, "TS Wrapper", this.editor);
     new PlaceholderContentWidget(this.placeholder || '', editor);
   }
 

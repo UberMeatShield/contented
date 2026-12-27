@@ -35,7 +35,7 @@ Copy or edit `.env`. The important settings:
 | `GO_ENV` | Selects the database name `content_<env>` when `DB_NAME` is unset. |
 | `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `DB_NAME` | Postgres connection. |
 | `STATIC_RESOURCE_PATH` | Angular build output. Default `./public/build`. |
-| `STATIC_LIBRARY_PATH` | Monaco and other static libraries. Default `./public/static`. |
+| `STATIC_LIBRARY_PATH` | Extra static files served from `/public/static`. Default `./public/static`. |
 | `READ_ONLY` | When `true`, create/update/delete APIs return 501. |
 | `START_QUEUE_WORKERS` | Start the in-process task workers. Tests set this to `false`. |
 | `ADDR` | Optional bind address. `0.0.0.0` listens on all interfaces, port 8080. |
@@ -78,7 +78,6 @@ make find-dupes     # write likely duplicate encoded files
 
 ```bash
 make install        # go mod download && yarn install
-make monaco-copy    # copy the Monaco editor assets used by tagging
 make typescript     # production Angular build into public/build
 make dev            # run the Gin server
 ```
@@ -108,7 +107,7 @@ docker build -f Dockerfile -t contented .
 docker compose up -d
 ```
 
-Compose mounts `./mocks/content` at `/content` and starts Postgres. The image builds the Angular app, copies Monaco assets, and installs ffmpeg in the runtime image.
+Compose mounts `./mocks/content` at `/content` and starts Postgres. The image builds the Angular app and installs ffmpeg in the runtime image.
 
 ## Tests
 
