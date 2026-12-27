@@ -52,7 +52,7 @@ Go one major at a time with `ng update`, one commit per major. Run `yarn run ng 
 
 Checked on 2026-12-27 with Node 26.15.1, after the package cleanup and the tag fix: 77 UI tests pass (1 skipped, 23 spec files), lint is clean, and `make typescript` builds with `main.js` at 3.55 MB.
 
-Node 26 satisfies every Angular version in this plan. CI and Docker still use Node 20, which has to change by Angular 22. The nvm default alias still points at Node 22, so a new shell may need `nvm use 26` (or `nvm alias default 26` once).
+Node 26 satisfies every Angular version in this plan. CI and Docker still use Node 20, which has to change by Angular 22. Local Node comes from `.nvmrc` (26), and the nvm default alias is also 26. If a shell still reports Node 20, it is using the old nodejs.org install in `/usr/local/bin`; run `source ~/.nvm/nvm.sh && nvm use`.
 
 ### Versions needed for each major
 
