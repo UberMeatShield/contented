@@ -16,7 +16,7 @@ jobs:
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version-file: .nvmrc
 
     - name: Install dependencies
       run: yarn install
@@ -26,6 +26,9 @@ jobs:
 
     - name: Run linter
       run: yarn run lint
+
+    - name: Build
+      run: make typescript
 
   golang:
     runs-on: ubuntu-latest
