@@ -4,11 +4,13 @@
       <!-- swap the terms here and make content into 'content' -->
       <div class="close-icon-container">
         @if (content?.isVideo()) {
-          <mat-icon class="close-icon" (click)="visible = false">visibility_off</mat-icon>
+          <button type="button" class="close-icon" mat-icon-button aria-label="Close viewer" (click)="closeViewer()">
+            <mat-icon>close</mat-icon>
+          </button>
         }
       </div>
       @if (content) {
-        <div class="content-full-view" [style.width]="maxWidth + 'px'">
+        <div class="content-full-view" [style.width]="maxWidth + 'px'" [class.content-full-video]="content.isVideo()">
           @if (content.isImage()) {
             <img
               class="content-img"
@@ -22,11 +24,12 @@
               #VIDEOELEMENT
               id="VIDEO_{{ content.id }}"
               class="content-video"
-              [style.width]="maxWidth + 'px'"
-              [style.height]="maxHeight + 'px'"
-              controls>
-              <source [src]="content.fullUrl" [type]="content.content_type" />
-            </video>
+              [style.max-height.px]="forceHeight || null"
+              [src]="content.fullUrl"
+              preload="metadata"
+              playsinline
+              controls
+              (loadedmetadata)="playPendingScreen(VIDEOELEMENT)"></video>
           }
           @if (content.isText() && content.fullText) {
             <div class="full-text-editor">
@@ -48,7 +51,7 @@
                 <mat-icon>tab</mat-icon>
               </button>
             }
-            @if (content.isVideo()) {
+            @if (content.isVideo() && _service.allowEditing) {
               <button
                 type="button"
                 class="screencap hidden"

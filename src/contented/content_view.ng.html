@@ -1,4 +1,5 @@
 <div class="content-view-cmp">
+  <contented-nav [loading]="loading" [noKeyPress]="true" [showFavorites]="false"></contented-nav>
   @if (content) {
     <div class="content-view-fullscreen">
       <contented-view [content]="content" [visible]="true"> </contented-view>

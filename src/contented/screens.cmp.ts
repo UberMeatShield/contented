@@ -1,68 +1,89 @@
 import { Subscription } from 'rxjs';
-import { OnInit, Component, EventEmitter, Input, Output, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import {
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ContentedService } from './contented_service';
 import { finalize } from 'rxjs/operators';
 
 import { Screen, ScreenAction, ScreenClickEvent } from './screen';
-import { GlobalBroadcast } from './global_message';
-import * as _ from 'lodash';
-import { getWindowSizes } from './common';
 
 @Component({
   selector: 'screens-cmp',
   templateUrl: 'screens.ng.html',
+  styleUrl: 'screens.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class ScreensCmp implements OnInit {
+export class ScreensCmp implements OnInit, OnChanges, OnDestroy {
   @Input() contentId: number = 0;
   @Input() screens: Array<Screen> = [];
-  @Input() previewWidth: number = 480;
-  @Input() previewHeight: number = 480;
-
-  // Allow something to force specify the values
-  @Input() containerWidth?: number;
-  @Input() containerHeight?: number;
 
   @Output() screensLoaded: EventEmitter<Array<Screen>> = new EventEmitter<Array<Screen>>();
   @Output() screenClick: EventEmitter<ScreenClickEvent> = new EventEmitter<ScreenClickEvent>();
 
-  // TODO: These are not used
-  /*
-    @Input() maxRendered: number = 8; // Default setting for how many should be visible at any given time
-    @Input() maxPrevItems: number = 2; // When scrolling through a cnt, how many previous items should be visible
-    */
   public loading: boolean = false;
-
-  // @Output clickEvt: EventEmitter<any>;
-  public sub: Subscription | undefined;
+  public loadError = false;
+  public total = 0;
+  private loadedPage = 0;
+  private activeContentId?: number;
+  private sub?: Subscription;
 
   constructor(public _contentedService: ContentedService) {}
 
   public ngOnInit() {
-    this.calculateDimensions();
+    this.loadContent();
+  }
 
-    if (this.contentId) {
-      this.loading = true;
-      this._contentedService
-        .getScreens(this.contentId)
-        .pipe(
-          finalize(() => {
-            this.loading = false;
-          })
-        )
-        .subscribe({
-          next: (res: { total: number; results: Screen[] }) => {
-            // Could emit an event for the screens loading and listen so it updates the content
-            this.screens = res.results;
-            this.calculateDimensions();
-            this.screensLoaded.emit(this.screens);
-          },
-          error: err => {
-            console.error(err);
-          },
-        });
+  public ngOnChanges() {
+    this.loadContent();
+  }
+
+  public ngOnDestroy() {
+    this.sub?.unsubscribe();
+  }
+
+  private loadContent() {
+    if (this.activeContentId === this.contentId) {
+      return;
     }
+    this.sub?.unsubscribe();
+    this.activeContentId = this.contentId;
+    this.loadedPage = 0;
+    this.total = 0;
+    this.loadError = false;
+    if (this.contentId) {
+      this.screens = this.screens.filter(screen => screen.content_id === this.contentId);
+      this.loadNextPage();
+    }
+  }
+
+  public loadNextPage() {
+    if (this.loading || !this.contentId) {
+      return;
+    }
+    const page = this.loadedPage + 1;
+    this.loadError = false;
+    this.loading = true;
+    this.sub = this._contentedService
+      .getScreens(this.contentId, page)
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe({
+        next: ({ results, total }) => {
+          const combined = page === 1 ? results : [...this.screens, ...results];
+          this.screens = [...new Map(combined.map(screen => [screen.id, screen])).values()];
+          this.total = results.length ? total : this.screens.length;
+          this.loadedPage = page;
+          this.screensLoaded.emit(this.screens);
+        },
+        error: () => (this.loadError = true),
+      });
   }
 
   public clickContent(screen: Screen) {
@@ -77,34 +98,11 @@ export class ScreensCmp implements OnInit {
   public clickTime(screen: Screen, evt: Event) {
     evt.preventDefault();
     evt.stopPropagation();
-    console.log('Screen time Click information exists on the screen?', screen);
 
     this.screenClick.emit({
       screen: screen,
       screens: this.screens,
       action: ScreenAction.PLAY_SCREEN,
     });
-  }
-
-  // Should grab the content dimensions
-  @HostListener('window:resize')
-  public calculateDimensions() {
-    // TODO: Should this base the screen sizing on dom container vs the overall window?
-    if (!this.screens) {
-      return;
-    }
-
-    let perRow = Math.ceil((this.screens?.length || 0) / 2);
-    let { width, height } = getWindowSizes();
-    if (this.containerWidth) {
-      width = this.containerWidth;
-    }
-    if (this.containerHeight) {
-      height = this.containerHeight;
-    }
-
-    // This should be based on the total number of screens?
-    this.previewWidth = Math.ceil(width / perRow);
-    this.previewHeight = Math.floor(height / 4); // We want 2 rows
   }
 }

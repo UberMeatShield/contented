@@ -1,55 +1,51 @@
 <div class="video-preview-cmp">
   @if (content) {
     <div class="video-results">
-      <mat-card id="view_content_{{ content.id }}" class="video-view-card primary-card">
+      <mat-card id="view_content_{{ content.id }}" class="video-view-card" [class.selected-film]="selected">
         <mat-card-header>
           <mat-card-title class="video-details">
-            <a mat-raised-button href="/api/view/{{ content.id }}" title="View fullscreen in a new tab" target="window">
-              <mat-icon>tab</mat-icon>
-              New Tab
-            </a>
-            <a mat-raised-button href="/api/download/{{ content.id }}" title="Download">
-              {{ content.size | byteFormatter: 0 }}
-              <mat-icon>download</mat-icon>
-            </a>
             <span class="video-title">{{ content.src }}</span>
-            <span class="video-encoding">Encoding: {{ content.encoding }}</span>
-            <span class="video-duration"
-              >Duration: {{ content.videoInfo?.format?.durationSeconds || 0 | durationFormat: 's' : 'hhmmss' }}</span
-            >
-            <span class="video-resolution">Resolution: {{ content.videoInfo?.getResolution() }}</span>
           </mat-card-title>
-          @if (content.description) {
-            <mat-card-subtitle>{{ content.description }}</mat-card-subtitle>
-          }
+          <mat-card-subtitle class="video-meta">
+            <span class="video-duration">{{
+              content.videoInfo?.format?.durationSeconds || 0 | durationFormat: 's' : 'hhmmss'
+            }}</span>
+            @if (content.videoInfo?.getResolution(); as resolution) {
+              <span>{{ resolution }}</span>
+            }
+            @if (content.encoding) {
+              <span>{{ content.encoding }}</span>
+            }
+            @if (content.duplicate) {
+              <span>Duplicate</span>
+            }
+          </mat-card-subtitle>
         </mat-card-header>
-        <mat-card-content [class.current-content]="selected">
+        <mat-card-content>
           <div class="video-view">
-            <div
-              class="preview-content video-result preview-is{{ content.shouldUseTypedPreview() }}"
-              [class.video-overlay]="content.content_type.match('video')"
-              [class.content-duplicate]="content.duplicate"
-              [style.width]="previewWidth + 'px'"
-              [style.height]="previewHeight + 'px'"
-              (click)="imgClicked(content)"
-              title="{{ content.duplicate ? 'Marked as a duplicate.' : 'Click to play the video (ESC to hide)' }}">
-              <!-- TODO: no preview video should use a differnt icon (content|video browser)-->
-              <img class="preview-img" [src]="content.previewUrl" />
-              <span class="preview-type" title="No preview">
-                <mat-icon>{{ content.shouldUseTypedPreview() }}</mat-icon>
-                {{ content.src }}
-              </span>
-              {{ content.content_type }}
+            <div class="video-summary">
+              <button
+                type="button"
+                class="video-poster"
+                [attr.aria-label]="'Play ' + content.src"
+                (click)="imgClicked(content)">
+                @if (content.preview) {
+                  <img class="preview-img" [src]="content.previewUrl" loading="lazy" decoding="async" alt="" />
+                }
+                <mat-icon class="poster-play">play_arrow</mat-icon>
+              </button>
+              <div class="video-links">
+                <a [routerLink]="['/ui/content', content.id]">Details</a>
+                <a [href]="content.fullUrl" target="_blank" rel="noopener" aria-label="Open video in a new tab">Open</a>
+                <a href="/api/download/{{ content.id }}" [attr.aria-label]="'Download ' + content.src">Download</a>
+              </div>
+              @if (content.description) {
+                <p class="video-description">{{ content.description }}</p>
+              }
             </div>
-            @if (allowScreens) {
+            @if (!lazyScreens || screensInView) {
               <div class="video-view-screens">
-                <screens-cmp
-                  [contentId]="content.id"
-                  [screens]="content.screens"
-                  [containerWidth]="screenWidth"
-                  [containerHeight]="2 * previewHeight"
-                  (screenClick)="screenEvt($event)"
-                  (screensLoaded)="screensLoaded($event)"></screens-cmp>
+                <screens-cmp [contentId]="content.id" (screenClick)="screenEvt($event)"></screens-cmp>
               </div>
             }
           </div>

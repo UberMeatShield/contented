@@ -36,7 +36,7 @@ Copy or edit `.env`. The important settings:
 | `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `DB_NAME` | Postgres connection. |
 | `STATIC_RESOURCE_PATH` | Angular build output. Default `./public/build`. |
 | `STATIC_LIBRARY_PATH` | Extra static files served from `/public/static`. Default `./public/static`. |
-| `READ_ONLY` | When `true`, create/update/delete APIs return 501. |
+| `READ_ONLY` | When `true`, API mutations (including editing queues) return 501 and `/admin_ui/*` is unavailable. It does not restrict which media can be read. |
 | `START_QUEUE_WORKERS` | Start the in-process task workers. Tests set this to `false`. |
 | `ADDR` | Optional bind address. `0.0.0.0` listens on all interfaces, port 8080. |
 

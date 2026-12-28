@@ -54,7 +54,7 @@ Routes live in `pkg/actions/app.go`. The Angular client maps them in `src/conten
 - Tasks: list and cancel `task_requests`
 - Queues: `/api/editing_queue/:content_id/...` and `/api/editing_container_queue/:container_id/...`
 
-`READ_ONLY=true` blocks writes. There is no login.
+`READ_ONLY=true` blocks API mutations before their handlers run and prevents direct access to Admin pages. It does not filter the readable library or provide authentication; a public deployment should serve a curated snapshot and permit only the required read routes.
 
 Tag search accepts a JSON array (`["a","b"]`) or a comma-separated list (`a,b`). The UI currently sends comma-separated tags.
 

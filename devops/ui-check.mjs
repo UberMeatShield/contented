@@ -293,6 +293,49 @@ async function checkPages(page, ids) {
   }
 }
 
+async function checkFilmGallery(page) {
+  await page.goto('/ui/video');
+  check(
+    'film library opens without Monaco',
+    (await page.waitFor('!!document.querySelector("input[type=search]")')) &&
+      !page.requests.some(url => url.includes('monaco'))
+  );
+  const still = '.screen-still';
+  const hasStills = await page.waitFor(`!!document.querySelector('${still}')`, Boolean, 2500);
+  if (hasStills) {
+    await page.click(still);
+    check(
+      'view still opens a labeled dialog',
+      await page.waitFor('document.querySelector("[role=dialog] h2")?.textContent.includes("Still at")')
+    );
+    await page.key('Escape', 27);
+    check(
+      'closing the still restores keyboard focus',
+      await page.waitFor('document.activeElement?.matches(".screen-still")')
+    );
+  }
+  await page.resize(390, 844);
+  await page.goto('/ui/video');
+  await page.waitFor('!!document.querySelector("video-preview-cmp")');
+  check(
+    'film library fits a 390px viewport',
+    await page.eval(
+      '!!document.querySelector("meta[name=viewport]") && document.documentElement.scrollWidth <= document.documentElement.clientWidth'
+    )
+  );
+  if (hasStills) {
+    const firstRow = await page.waitFor(
+      `(() => {
+      const tiles = [...document.querySelectorAll('screens-cmp .screen')].map(el => el.getBoundingClientRect());
+      return tiles.filter(r => r.top === tiles[0]?.top && r.right <= innerWidth).length;
+    })()`,
+      count => count > 0
+    );
+    check('phone contact sheet fits multiple stills per row', firstRow >= 2, firstRow);
+  }
+  await page.resize(1400, 1000);
+}
+
 const json = async path => (await fetch(APP + path)).json();
 const contents = (await json('/api/contents?per_page=200')).results;
 const byType = type => contents.find(c => c.content_type.startsWith(type) && !c.corrupt)?.id;
@@ -311,6 +354,7 @@ try {
   await checkSearch(page);
   await checkReadOnlyText(page, ids);
   await checkPages(page, ids);
+  await checkFilmGallery(page);
 } finally {
   await chrome.stop();
 }

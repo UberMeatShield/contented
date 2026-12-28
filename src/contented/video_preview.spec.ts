@@ -83,6 +83,6 @@ describe('TestingVideoPreviewCmp', () => {
     fixture.detectChanges();
 
     expect($('.screen').length).toEqual(sRes.results.length);
-    expect($('.video-duration').text()).toEqual('Duration: 00:00:10');
+    expect($('.video-duration').text()).toEqual('00:00:10');
   }));
 });

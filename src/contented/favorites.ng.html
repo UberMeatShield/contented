@@ -8,7 +8,9 @@
     <mat-menu #contextMenu="matMenu">
       <ng-template matMenuContent let-content="content">
         <button mat-menu-item (click)="removeFavorite(content)">Remove</button>
-        <button mat-menu-item (click)="toggleDuplicate(content)">Toggle Duplicate</button>
+        @if (_service.allowEditing) {
+          <button mat-menu-item (click)="toggleDuplicate(content)">Toggle Duplicate</button>
+        }
       </ng-template>
     </mat-menu>
 

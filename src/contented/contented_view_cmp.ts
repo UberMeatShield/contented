@@ -2,9 +2,7 @@ import {
   OnInit,
   OnDestroy,
   Component,
-  EventEmitter,
   Input,
-  Output,
   HostListener,
   ViewChild,
   ElementRef,
@@ -20,6 +18,8 @@ import { TaskRequest } from './task_request';
 import * as _ from 'lodash';
 import { ScreenAction, ScreenClickEvent, Screen } from './screen';
 import { getWindowSizes } from './common';
+import { MatDialog } from '@angular/material/dialog';
+import { ScreenDialog } from './video_preview.cmp';
 
 @Component({
   selector: 'contented-view',
@@ -40,10 +40,14 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
   public maxHeight: number = 600;
   public sub: Subscription | undefined;
   public taskLoading = false;
+  private pendingSeek?: { url: string; seconds: number };
 
   // This calculation does _not_ work when using a dialog.  Fix?
   // Provide a custom width and height calculation option
-  constructor(public _service: ContentedService) {}
+  constructor(
+    public _service: ContentedService,
+    private dialog: MatDialog
+  ) {}
 
   public shouldIgnoreEvt(content: Content | undefined): boolean {
     if (this.restrictContentId > 0) {
@@ -66,11 +70,7 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
         switch (evt.action) {
           case NavTypes.VIEW_FULLSCREEN:
             if (content) {
-              // Akward but without a digest it will NOT change the video if it is already playing
-              this.content = content;
-              setTimeout(() => {
-                this.selectFullScreenContent(content, evt.screen);
-              }, 50);
+              this.selectFullScreenContent(content, evt.screen);
             }
             break;
 
@@ -78,7 +78,7 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
             if (this.visible && content) {
               GlobalNavEvents.scrollContentView(evt.content);
             }
-            this.visible = false;
+            this.closeViewer();
             break;
           case NavTypes.SELECT_MEDIA:
             this.content = content;
@@ -109,6 +109,7 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
 
     this.content = content;
     this.visible = true;
+    this.pendingSeek = undefined;
 
     this.scrollContent(content);
     this.handleTextContent(content);
@@ -173,24 +174,40 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
     }, 50);
   }
 
-  public clickedScreen(evt: ScreenClickEvent, count: number = 0) {
+  public closeViewer() {
+    this.visible = false;
+    this.pendingSeek = undefined;
+  }
+
+  public clickedScreen(evt: ScreenClickEvent) {
     if (!this.content) return;
 
-    // These screens are associated with the currently selected content
-    const findVideo = (attempt = 0) => {
-      const videoEl = <HTMLVideoElement>document.getElementById(`VIDEO_${this.content?.id}`);
-      if (videoEl) {
-        videoEl.currentTime = evt.screen?.parseSecondsFromScreen() || 0;
-        videoEl.play();
-        return;
-      }
+    if (evt.action === ScreenAction.VIEW) {
+      this.dialog.open(ScreenDialog, {
+        data: { screen: evt.screen, screens: evt.screens ?? [evt.screen] },
+        width: 'min(90vw, 1100px)',
+        maxWidth: '100vw',
+        maxHeight: '90dvh',
+      });
+      return;
+    }
 
-      if (attempt < 50) {
-        // 50 attempts * 100ms = 5 seconds
-        setTimeout(() => findVideo(attempt + 1), 100);
-      }
-    };
-    findVideo();
+    this.pendingSeek = { url: this.content.fullUrl, seconds: evt.screen.timeSeconds };
+    if (this.video) {
+      this.playPendingScreen(this.video.nativeElement);
+    }
+  }
+
+  public playPendingScreen(video: HTMLVideoElement) {
+    const seek = this.pendingSeek;
+    if (!seek || video.getAttribute('src') !== seek.url || video.readyState < 1) {
+      return;
+    }
+    this.pendingSeek = undefined;
+    video.currentTime = Number.isFinite(video.duration) ? Math.min(seek.seconds, video.duration) : seek.seconds;
+    // Autoplay policy may reject the play once metadata finishes asynchronously.
+    // The seek is still applied and the native controls remain available.
+    void video.play()?.catch(() => undefined);
   }
 
   // Kinda just need the ability to get the task info from the server

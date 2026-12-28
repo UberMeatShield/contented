@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.content-screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr));
+  gap: 6px;
+}
+
+.content-screens .screen {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--sys-outline-variant, #d8dee8);
+  border-radius: 6px;
+  cursor: auto;
+}
+
+.screen-still,
+.content-screens .screen-time {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: var(--sys-surface-container-lowest, white);
+  cursor: pointer;
+}
+
+.screen-still {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: #101623;
+}
+
+.screen-still .screen-img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.content-screens .screen-time {
+  position: static;
+  transform: none;
+  min-block-size: 28px;
+  padding-inline: 3px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-time:hover {
+  color: var(--sys-primary, #2257aa);
+}
+
+.screen button:focus-visible {
+  outline: 2px solid var(--sys-primary, #2257aa);
+  outline-offset: -2px;
+}
+
+.screen-status {
+  margin: 4px 0;
+  font-size: 0.875rem;
+  color: var(--sys-on-surface-variant, #455065);
+}
+
+@media (pointer: coarse) {
+  .content-screens .screen-time {
+    min-block-size: 36px;
+  }
+}

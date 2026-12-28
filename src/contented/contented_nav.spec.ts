@@ -58,6 +58,22 @@ describe('TestingContentedNavCmp', () => {
     expect(el).withContext('We should have a top level element').toBeDefined();
   });
 
+  it('does not expose the admin-only menu on a read-only page without shortcuts', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'contented-read-only';
+    meta.content = 'true';
+    document.head.append(meta);
+    try {
+      const readOnlyNav = TestBed.createComponent(ContentedNavCmp);
+      readOnlyNav.componentRef.setInput('noKeyPress', true);
+      readOnlyNav.detectChanges();
+      expect(readOnlyNav.nativeElement.querySelector('[aria-label="More navigation options"]')).toBeNull();
+      expect(readOnlyNav.nativeElement.querySelector('a[href="/ui/video"]')).not.toBeNull();
+    } finally {
+      meta.remove();
+    }
+  });
+
   it('Should be able to handle certain key events', () => {
     let counter = 0;
     sub = GlobalNavEvents.navEvts.subscribe(evt => {

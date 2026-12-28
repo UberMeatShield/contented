@@ -1,21 +1,22 @@
-<h2 mat-dialog-title>{{screen.url}}</h2>
-<mat-dialog-content #ScreensContent class="search-dialog">
-   <div class="screen-dialog">
-    <button type="button" mat-button-raised (click)="prev()"
-      [disabled]="!(idx() > 0)"
-      class="nav-button prev-button"
-    ><mat-icon>skip_previous</mat-icon></button>
+<h2 mat-dialog-title>Still at {{ screen.toHHMMSS() }}</h2>
+<mat-dialog-content class="search-dialog">
+  <div class="screen-dialog">
+    <button type="button" mat-icon-button aria-label="Previous still" (click)="prev()" [disabled]="idx() <= 0">
+      <mat-icon>skip_previous</mat-icon>
+    </button>
     <div class="screen-container">
-      <img class="screen-img" [src]="screen.url">
+      <img class="screen-img" [src]="screen.url" [alt]="'Film still at ' + screen.toHHMMSS()" />
     </div>
-    <button type="button" mat-button-raised (click)="next()"
-      [disabled]="!(idx() >= 0 && idx() < (screens.length - 1))"
-      class="nav-button next-button"
-    ><mat-icon>skip_next</mat-icon></button>
+    <button
+      type="button"
+      mat-icon-button
+      aria-label="Next still"
+      (click)="next()"
+      [disabled]="idx() >= screens.length - 1">
+      <mat-icon>skip_next</mat-icon>
+    </button>
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-raised-button
-     mat-dialog-close
-  >Close</button>
+  <button type="button" mat-button mat-dialog-close>Close</button>
 </mat-dialog-actions>

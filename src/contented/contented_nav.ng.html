@@ -1,97 +1,23 @@
-<mat-toolbar class="contented-nav-cmp">
-  <!-- A link to search here is a little odd -->
-
-  <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Navigation around the content">
-    <mat-icon>more_vert</mat-icon>
-  </button>
-  <mat-menu #menu="matMenu">
-    <button
-      class="nav-link"
-      mat-menu-item
-      [routerLink]="['/ui/splash']"
-      href="/ui/splash"
-      [routerLinkActive]="['active']">
-      <mat-icon>home</mat-icon><span>Home</span>
-    </button>
-
-    <button
-      class="nav-link"
-      mat-menu-item
-      [routerLink]="['/ui/search']"
-      href="/ui/search"
-      [routerLinkActive]="['active']">
-      <mat-icon>search</mat-icon><span>Search</span>
-    </button>
-
-    <button
-      class="nav-link"
-      href="/ui/video"
-      mat-menu-item
-      [routerLink]="['/ui/video']"
-      [routerLinkActive]="['active']">
-      <mat-icon>videocam</mat-icon><span>Video</span>
-    </button>
-
-    <button
-      class="nav-link"
-      mat-menu-item
-      [routerLink]="['/ui/browse', '0', '0']"
-      [routerLinkActive]="['active']"
-      href="/ui/browse/0/0/">
-      <mat-icon>browse_gallery</mat-icon>
-      <span>Browse</span>
-    </button>
-    <button mat-menu-item [matMenuTriggerFor]="admin">Admin</button>
-  </mat-menu>
-
-  <mat-menu #admin="matMenu">
-    <button
-      class="nav-link"
-      mat-menu-item
-      [routerLink]="['/admin_ui/search']"
-      [routerLinkActive]="['active']"
-      href="/admin_ui/search">
-      <mat-icon>search</mat-icon>
-      <span>Administrate Content</span>
-    </button>
-
-    <button
-      class="nav-link"
-      mat-menu-item
-      [routerLink]="['/admin_ui/containers']"
-      [routerLinkActive]="['active']"
-      href="/admin_ui/containers">
-      <mat-icon>folder</mat-icon>
-      <span>Administrate Containers</span>
-    </button>
-
-    <button
-      class="nav-link"
-      mat-menu-item
-      [routerLink]="['/admin_ui/tasks']"
-      [routerLinkActive]="['active']"
-      href="/admin_ui/tasks">
-      <mat-icon>analytics</mat-icon>
-      <span>Tasks</span>
-    </button>
-  </mat-menu>
-
-  <button
-    class="nav-link"
-    mat-raised-button
-    [routerLink]="['/ui/splash']"
-    href="/ui/splash"
-    [routerLinkActive]="['active']">
-    <mat-icon>home</mat-icon><span>Home</span></button
-  >&nbsp;&nbsp;
-
-  <span class="nav-title">{{ title }}</span>
+<nav class="contented-nav-cmp" aria-label="Main navigation">
+  <a class="nav-brand" routerLink="/" aria-label="Contented home">
+    <span class="brand-mark" aria-hidden="true"><mat-icon>movie</mat-icon></span>
+    <span>Contented</span>
+  </a>
+  <div class="nav-links">
+    <a routerLink="/ui/video" routerLinkActive="current" ariaCurrentWhenActive="page">Films</a>
+    <a [routerLink]="['/ui/browse', '0', '0']" routerLinkActive="current" ariaCurrentWhenActive="page">Browse</a>
+    <a routerLink="/ui/search" routerLinkActive="current" ariaCurrentWhenActive="page">Search</a>
+  </div>
+  <span class="nav-spacer"></span>
+  @if (title) {
+    <span class="nav-title">{{ title }}</span>
+  }
   @if (containers && containers.length > 0) {
     <form class="container-search-form" (keypress)="$event.stopPropagation()">
       <mat-form-field class="container-nav-search" appearance="outline">
         <input
           type="text"
-          placeholder="Navigate to container"
+          placeholder="Jump to a collection"
           aria-label="Navigation Help"
           id="CONTENT_FILTER"
           matInput
@@ -106,80 +32,47 @@
       </mat-form-field>
     </form>
   }
-  @if (!noKeyPress) {
-    <div matRipple [matRippleTrigger]="trigger" class="nav-options">
-      <small>Hotkeys</small>
-      <button id="BTN_w" title="Move up a container" type="button" mat-button (click)="handleKey('w')">w</button>
-      <button
-        id="BTN_a"
-        title="Select the previous content in current container"
-        type="button"
-        mat-button
-        (click)="handleKey('a')">
-        a
-      </button>
-      <button id="BTN_s" title="Move down a container" type="button" mat-button (click)="handleKey('s')">s</button>
-      <button
-        id="BTN_d"
-        title="Select the next content in the current container"
-        type="button"
-        mat-button
-        (click)="handleKey('d')">
-        d
-      </button>
-      <button
-        id="BTN_e"
-        title="View the currently selected content in fullscreen"
-        type="button"
-        mat-button
-        (click)="handleKey('e')">
-        e
-      </button>
-      <button id="BTN_q" title="Hide any fullscreen content" type="button" mat-button (click)="handleKey('q')">
-        q
-      </button>
-      <button
-        id="BTN_f"
-        title="Load more entries in the current container (if not fully loaded)"
-        type="button"
-        mat-button
-        (click)="handleKey('f')">
-        f
-      </button>
-      <button
-        id="BTN_x"
-        title="Download a currently selected piece of content"
-        type="button"
-        mat-button
-        (click)="handleKey('x')">
-        x
-      </button>
-    </div>
-  }
-
-  <div #trigger id="nav-contented-evts">
-    <!-- Could use this to scroll in or other evts, but mainly lets us manually trigger on keypress-->
-  </div>
-
-  <!-- Could put a an active check on the container-->
   @if (showFavorites) {
     <button
-      class="nav-link"
-      [color]="'secondary'"
-      mat-raised-button
-      [class.active]="favoriteContainer?.visible"
+      type="button"
+      mat-icon-button
+      [attr.aria-label]="'Favorites (' + (favoriteContainer?.contents?.length ?? 0) + ')'"
+      [attr.aria-pressed]="!!favoriteContainer?.visible"
       [disabled]="favoriteContainer?.contents?.length === 0"
       (click)="toggleFavorites()">
-      <mat-icon>favorite</mat-icon><span>Favorites ({{ favoriteContainer?.contents?.length }})</span>
+      <mat-icon>{{ favoriteContainer?.visible ? 'favorite' : 'favorite_border' }}</mat-icon>
     </button>
   }
 
-  <!-- This pretty much just flickers, probably test it is working on larger content -->
+  @if (allowEditing || !noKeyPress) {
+    <button type="button" mat-icon-button [matMenuTriggerFor]="menu" aria-label="More navigation options">
+      <mat-icon>more_horiz</mat-icon>
+    </button>
+  }
+  <mat-menu #menu="matMenu">
+    @if (allowEditing) {
+      <button mat-menu-item [matMenuTriggerFor]="admin">Admin</button>
+    }
+    @if (!noKeyPress) {
+      <button mat-menu-item [matMenuTriggerFor]="keyboard">Shortcuts</button>
+    }
+  </mat-menu>
+  <mat-menu #admin="matMenu">
+    <a mat-menu-item routerLink="/admin_ui/search">Manage content</a>
+    <a mat-menu-item routerLink="/admin_ui/containers">Manage collections</a>
+    <a mat-menu-item routerLink="/admin_ui/tasks">Tasks</a>
+  </mat-menu>
+  <mat-menu #keyboard="matMenu">
+    @for (shortcut of shortcuts; track shortcut.key) {
+      <button mat-menu-item (click)="handleKey(shortcut.key)">
+        {{ shortcut.label }} <kbd>{{ shortcut.key }}</kbd>
+      </button>
+    }
+  </mat-menu>
+
   @if (loading) {
-    <div>
-      <mat-progress-spinner [diameter]="32" [mode]="'indeterminate'"> </mat-progress-spinner>
-    </div>
+    <mat-progress-spinner [diameter]="16" mode="indeterminate" aria-label="Loading content"></mat-progress-spinner>
   }
 
   <error-handler-cmp></error-handler-cmp>
-</mat-toolbar>
+</nav>

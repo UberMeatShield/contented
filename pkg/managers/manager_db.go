@@ -199,8 +199,7 @@ func (cm ContentManagerDB) SearchContent(sr ContentQuery) (*models.Contents, int
 	contents := &models.Contents{}
 	q := cm.GetConnection().Model(&contents)
 	if len(sr.Tags) > 0 {
-		// TODO: This is almost certainly the problem
-		q = q.Joins("JOIN contents_tags as ct ON ct.content_id = contents.id").Where("ct.tag_id IN (?)", sr.Tags)
+		q = q.Where("EXISTS (SELECT 1 FROM contents_tags AS ct WHERE ct.content_id = contents.id AND ct.tag_id IN ?)", sr.Tags)
 	}
 	// TODO: Could also search description (expand this)
 	if sr.Search != "*" && sr.Search != "" {
@@ -227,7 +226,7 @@ func (cm ContentManagerDB) SearchContent(sr ContentQuery) (*models.Contents, int
 	if sr.Duplicate {
 		q = q.Where("duplicate = ?", sr.Duplicate)
 	}
-	q = q.Order(models.GetContentOrder(sr.Order, sr.Direction))
+	q = q.Order(models.GetContentOrder(sr.Order, sr.Direction)).Order("contents.id ASC")
 
 	var count int64
 	if res := q.Model(models.Contents{}).Count(&count); res.Error != nil {
@@ -430,7 +429,7 @@ func (cm ContentManagerDB) ListScreens(sr ScreensQuery) (*models.Screens, int64,
 		return nil, count, cRes.Error
 	}
 	if count > int64(0) {
-		q = q.Offset(sr.Offset).Limit(GetPerPage(sr.PerPage))
+		q = q.Order("idx ASC, id ASC").Offset(sr.Offset).Limit(GetPerPage(sr.PerPage))
 		if res := q.Find(previews); res.Error != nil {
 			return nil, -1, res.Error
 		}

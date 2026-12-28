@@ -13,6 +13,7 @@ import { TasksCmp } from '../contented/tasks.cmp';
 import { AdminSearchCmp } from '../contented/admin_search.cmp';
 import { AdminContainersCmp } from '../contented/admin_containers.cmp';
 import { EditorContentCmp } from './../contented/editor_content.cmp';
+import { canOpenAdmin } from './edit_access';
 
 // Hmm, should have made this route have a saner extension
 const appRoutes: Routes = [
@@ -32,17 +33,20 @@ const appRoutes: Routes = [
   { path: 'ui/splash', component: SplashCmp, data: { title: 'Home' } },
   {
     path: 'admin_ui/editor_content/:id',
+    canActivate: [canOpenAdmin],
     component: EditorContentCmp,
     data: { title: 'Edit Content' },
   },
   {
     path: 'admin_ui/containers',
+    canActivate: [canOpenAdmin],
     component: AdminContainersCmp,
     data: { title: 'Admin Containers' },
   },
-  { path: 'admin_ui/tasks', component: TasksCmp, data: { title: 'Tasks' } },
+  { path: 'admin_ui/tasks', canActivate: [canOpenAdmin], component: TasksCmp, data: { title: 'Tasks' } },
   {
     path: 'admin_ui/search',
+    canActivate: [canOpenAdmin],
     component: AdminSearchCmp,
     data: { title: 'Administrate Content' },
   },

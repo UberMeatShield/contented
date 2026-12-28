@@ -1,5 +1,7 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpHeaders, HttpParams, HttpErrorResponse } from '@angular/common/http';
+import { canEdit } from '../app/edit_access';
 import { Container, LoadStates } from './container';
 import { Content, Tag } from './content';
 import { Screen } from './screen';
@@ -77,6 +79,7 @@ export interface PageResponse<T> {
 
 @Injectable()
 export class ContentedService {
+  readonly allowEditing = canEdit(inject(DOCUMENT));
   public options: { headers: HttpHeaders } | undefined;
   public LIMIT = 5000; // Default limit will use the server limit in the query
   // public LIMIT = 1; // Default limit will use the server limit in the query
@@ -101,9 +104,10 @@ export class ContentedService {
     );
   }
 
-  public getScreens(contentID: number): Observable<PageResponse<Screen>> {
+  public getScreens(contentID: number, page = 1): Observable<PageResponse<Screen>> {
     let url = ApiDef.contented.contentScreens.replace('{mcID}', contentID.toString());
-    return this.http.get(url, this.options).pipe(
+    const options = page > 1 ? { ...this.options, params: { page } } : this.options;
+    return this.http.get(url, options).pipe(
       map((res: any) => {
         return {
           total: res.total,

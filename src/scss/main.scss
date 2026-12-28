@@ -8,6 +8,9 @@ $color-sec: orange;
 
 body {
     margin: 0;
+    color: var(--sys-on-surface, #192237);
+    background: var(--sys-surface, #f8f9fc);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 .container-cmp, .favorites-cmp {
     height: 100%;
@@ -63,29 +66,6 @@ body {
 
 .show {
     display: inline-block !important;
-}
-
-.video-view {
-    width: 100%;
-    display: flex;
-}
-
-.video-view-screens {
-    margin-top: 30px;
-}
-
-.video-encoding, .video-resolution, .video-duration {
-    margin-left: 2rem;
-    font-size: 0.8rem;
-}
-
-.video-title {
-    margin-left: 2rem;
-}
-
-
-.content-screens {
-    display: flex;
 }
 
 .contented-view {
@@ -220,12 +200,6 @@ body {
     }
 }
 
-// The toolbar also has a lot of wasted space
-.contented-nav-cmp {
-    height: 38px;
-    border-bottom: 1px solid $color-pri; 
-}                                        
-                                         
 .container-contents {                    
     .mat-card-subtitle{                 
         margin-bottom: 0px;              
@@ -292,6 +266,28 @@ body {
     height: auto;
     object-fit: contain;
     display: block;
+}
+
+.contented-view {
+    .content-full-view {
+        max-width: 100%;
+    }
+
+    .content-video {
+        width: 100%;
+        max-height: min(45vh, 500px);
+        aspect-ratio: 16 / 9;
+        background: #101623;
+    }
+
+    .content-video-screens {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+.content-view-fullscreen {
+    padding-inline: clamp(8px, 2vw, 24px);
 }
 
 .nav-button {
@@ -446,42 +442,8 @@ body {
     display: block;
     margin-bottom: 0.5rem;
 }
-// Might need to change how it works in layout
-.content-screens {
-   display: flex; 
-   flex-wrap: wrap;
-}
-
 .screen-dialog {
     display: flex;
-}
-
-
-.screen {
-    position: relative;
-    display: inline-block;
-    cursor: pointer;
-
-    .screen-img {
-        object-fit: contain;
-        width: 100%;
-        height: 100%;
-    }
-
-    .screen-time {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 0, 0, 0.5);
-        color: #fff;
-
-        cursor: pointer;
-        //pointer-events: none; // Allows clicks to pass through to underlying elements
-        &:hover {
-            color: $color-pri;
-        }
-    }
 }
 
 .current-content-cnt {

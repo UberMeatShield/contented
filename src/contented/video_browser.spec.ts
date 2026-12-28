@@ -36,7 +36,7 @@ describe('TestingVideoBrowserCmp', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [FormsModule, ContentedModule, HttpClientTestingModule, NoopAnimationsModule],
-      providers: [ContentedService, provideRouter([{ path: 'ui/video/', component: VideoBrowserCmp }])],
+      providers: [ContentedService, provideRouter([{ path: 'ui/video', component: VideoBrowserCmp }])],
       teardown: { destroyAfterEach: true },
     }).compileComponents();
 
@@ -62,17 +62,18 @@ describe('TestingVideoBrowserCmp', () => {
   });
 
   it('Should create a video component', waitForAsync(async () => {
-    comp = await harness.navigateByUrl('/ui/video/', VideoBrowserCmp);
+    comp = await harness.navigateByUrl('/ui/video', VideoBrowserCmp);
     de = harness.fixture.debugElement.query(By.css('.video-browser-cmp'));
     el = de.nativeElement;
     expect(comp).withContext('We should have the VideoBrowser comp').toBeDefined();
     expect(el).withContext('We should have a top level element').toBeDefined();
 
     httpMock.expectOne(ApiDef.contented.containers, 'Empty').flush({ total: 0, results: [] });
+    httpMock.expectOne(req => req.url === ApiDef.contented.searchContents).flush({ total: 0, results: [] });
   }));
 
   it('It can setup all eventing without exploding', waitForAsync(async () => {
-    comp = await harness.navigateByUrl('/ui/video/?searchText=Cthulhu', VideoBrowserCmp);
+    comp = await harness.navigateByUrl('/ui/video?searchText=Cthulhu&collection=1', VideoBrowserCmp);
     harness.detectChanges();
     expect(comp.searchText).toEqual('Cthulhu');
     const values = comp.getValues();
@@ -80,9 +81,8 @@ describe('TestingVideoBrowserCmp', () => {
     harness.detectChanges();
 
     MockData.handleContainerLoad(httpMock);
-    comp.search('Cthulhu', 1, 50, '1');
-
     let req = httpMock.expectOne(req => req.url === ApiDef.contented.searchContents, 'Failed to find search');
+    expect(req.request.params.get('cId')).toEqual('1');
     let searchResults = MockData.getVideos();
 
     expect(searchResults.results.length).withContext('We need some search results.').toBeGreaterThan(0);
@@ -103,11 +103,10 @@ describe('TestingVideoBrowserCmp', () => {
     _.each(vRes.results, v => {
       v.screens = null;
     });
-    comp = await harness.navigateByUrl('/ui/video/?searchText=Cthulhu', VideoBrowserCmp);
+    comp = await harness.navigateByUrl('/ui/video?searchText=Cthulhu&collection=1', VideoBrowserCmp);
     harness.detectChanges();
     MockData.handleContainerLoad(httpMock);
 
-    comp.search('Cthulhu', 1, 50, 'A');
     harness.detectChanges();
     let req = httpMock.expectOne(req => req.url === ApiDef.contented.searchContents);
     req.flush(vRes);
@@ -121,4 +120,27 @@ describe('TestingVideoBrowserCmp', () => {
     harness.detectChanges();
     expect($('.video-details').length).withContext('Should show 4 details sections').toEqual(4);
   }));
+
+  it('keeps filters while paging and cancels an older search', async () => {
+    comp = await harness.navigateByUrl('/ui/video?searchText=Film&collection=2&tag=short', VideoBrowserCmp);
+    MockData.handleContainerLoad(httpMock);
+    const first = httpMock.expectOne(req => req.url === ApiDef.contented.searchContents);
+
+    await harness.navigateByUrl('/ui/video?searchText=Film&collection=2&tag=short&page=2', VideoBrowserCmp);
+    expect(first.cancelled).toBe(true);
+    const second = httpMock.expectOne(req => req.url === ApiDef.contented.searchContents);
+    expect(second.request.params.get('page')).toEqual('2');
+    expect(second.request.params.get('tags')).toEqual('short');
+    expect(second.request.params.get('cId')).toEqual('2');
+    second.flush({ total: 25, results: [] });
+    expect(comp.page).toEqual(2);
+
+    comp.selectContainer(undefined);
+    await harness.fixture.whenStable();
+    const unfiltered = httpMock.expectOne(req => req.url === ApiDef.contented.searchContents);
+    expect(unfiltered.request.params.get('page')).toEqual('1');
+    expect(unfiltered.request.params.get('tags')).toEqual('short');
+    expect(unfiltered.request.params.has('cId')).toBe(false);
+    unfiltered.flush({ total: 0, results: [] });
+  });
 });
