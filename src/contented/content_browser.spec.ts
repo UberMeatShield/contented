@@ -1,13 +1,12 @@
-import { fakeAsync, getTestBed, tick, ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { fakeAsync, tick, TestBed, waitForAsync } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpParams } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { DebugElement, NgZone } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
-import { RouterTestingHarness, RouterTestingModule } from '@angular/router/testing';
-import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 
 import { ContentBrowserCmp } from '../contented/content_browser.cmp';
 import { ContentedService } from '../contented/contented_service';
@@ -20,14 +19,12 @@ import { GlobalNavEvents } from '../contented/nav_events';
 import _ from 'lodash';
 import $ from 'jquery';
 import { MockData } from '../test/mock/mock_data';
-import { describe } from 'vitest';
+import { describe, vi } from 'vitest';
 
 describe('TestingContentBrowserCmp', () => {
   let service: ContentedService;
   let comp: ContentBrowserCmp;
   let el: HTMLElement;
-  let de: DebugElement;
-  let router: Router;
 
   let httpMock: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -43,23 +40,53 @@ describe('TestingContentBrowserCmp', () => {
     comp = await harness.navigateByUrl('/ui/browse/0/0', ContentBrowserCmp);
     service = TestBed.inject(ContentedService);
     httpMock = TestBed.inject(HttpTestingController);
-    router = TestBed.inject(Router);
     el = harness.fixture.debugElement.nativeElement;
-    de = harness.fixture.debugElement;
   });
 
   afterEach(() => {
     httpMock.verify();
   });
 
-  it('TODO: Fully handles routing arguments', waitForAsync(async () => {
+  it('restores the requested collection and item from the route', async () => {
     comp = await harness.navigateByUrl('/ui/browse/2/3', ContentBrowserCmp);
-    comp.allCnts = [new Container({ id: 2, total: 0, count: 0, contents: [] })];
+    const items = MockData.getContentsResponse(5).results;
+    httpMock.expectOne(ApiDef.contented.containers).flush({
+      results: [
+        { id: 10, total: 0 },
+        { id: 11, total: 0 },
+        { id: 2, total: items.length },
+      ],
+    });
+    const url = ApiDef.contented.containerContent.replace('{cId}', '2');
+    httpMock.expectOne(req => req.url === url).flush({ results: items, total: items.length });
     harness.detectChanges();
-    router = TestBed.inject(Router);
-    expect(router.url).toBe('/ui/browse/2/3');
+
+    expect(comp.getCurrentContainer()?.id).toBe(2);
+    expect(comp.getCurrentContainer()?.getContent()?.id).toBe(items[3].id);
+  });
+
+  it('loads the remaining batches for a requested item beyond the first batch', fakeAsync(() => {
+    service.LIMIT = 2;
+    comp.setPosition(2, 3);
+    const items = MockData.getContentsResponse(5).results.map((item, idx) => ({ ...item, idx }));
+    httpMock.expectOne(ApiDef.contented.containers).flush({
+      results: [
+        { id: 10, total: 0 },
+        { id: 11, total: 0 },
+        { id: 2, total: items.length },
+      ],
+    });
+
+    const url = ApiDef.contented.containerContent.replace('{cId}', '2');
+    const page = (number: number) =>
+      httpMock.expectOne(req => req.url === url && req.params.get('page') === String(number));
+    page(1).flush({ results: items.slice(0, 2), total: items.length });
+    page(2).flush({ results: items.slice(2, 4), total: items.length });
+    page(3).flush({ results: items.slice(4), total: items.length });
+    tick(1500);
     harness.detectChanges();
-    MockData.handleCmpDefaultLoad(httpMock, harness);
+
+    expect(comp.getCurrentContainer()?.getContent()?.id).toBe(items[3].id);
   }));
 
   it('Should create a contented component', async () => {
@@ -77,14 +104,85 @@ describe('TestingContentBrowserCmp', () => {
     expect(comp.allCnts.length).withContext('We should have 4 containers set').toBe(6);
 
     let dirs = comp.getVisibleContainers();
-    expect(dirs.length).toBe(comp.maxVisible, 'Should only have the max visible containers present.');
+    expect(dirs.length).toBe(comp.collectionLimit, 'Should only have the max visible containers present.');
     expect(dirs.length <= comp.allCnts.length).toBe(true, 'It should never have more data than we asked for.');
 
     harness.detectChanges();
     let dirEls = $('.contented-cnt', el);
-    expect(dirEls.length).toBe(comp.maxVisible, 'We should have the elements rendered.');
+    expect(dirEls.length).toBe(comp.collectionLimit, 'We should have the elements rendered.');
     expect($('.current-content-cnt').length).toBe(1, 'We should only have 1 selected cnt');
   }));
+
+  it('loads one page of collections at a time and does not shift it when selecting an item', fakeAsync(() => {
+    comp.updateLayout(1920, 1080);
+    const containers = MockData.handleContainerLoad(httpMock);
+    const load = (collections: Container[]) => {
+      for (const cnt of collections) {
+        const url = ApiDef.contented.containerContent.replace('{cId}', cnt.id.toString());
+        httpMock.expectOne(req => req.url === url).flush(MockData.getContent(cnt.id, 2));
+      }
+    };
+    load(containers.slice(0, 4));
+    tick();
+    harness.detectChanges();
+    expect(comp.getVisibleContainers().map(cnt => cnt.id)).toEqual(containers.slice(0, 4).map(cnt => cnt.id));
+
+    comp.selectContainer(comp.allCnts[2]);
+    tick();
+    harness.detectChanges();
+    expect(comp.collectionStart).toBe(0);
+    expect(comp.getCurrentContainer()?.id).toBe(containers[2].id);
+
+    comp.moveCollectionPage(1);
+    load(containers.slice(4));
+    tick();
+    harness.detectChanges();
+    expect(comp.collectionStart).toBe(4);
+    expect(comp.collectionEnd).toBe(containers.length);
+
+    comp.moveCollectionPage(-1);
+    tick();
+    expect(comp.collectionStart).toBe(0);
+    httpMock.expectNone(req => req.url.startsWith('/api/containers/') && req.url.endsWith('/contents'));
+  }));
+
+  it('sizes the collection page and its preview rows to the viewport', () => {
+    httpMock.expectOne(ApiDef.contented.containers).flush({ results: [] });
+    comp.updateLayout(3840, 2160);
+    expect(comp.collectionLimit).toBe(4);
+    expect(comp.previewColumns).toBe(14);
+
+    comp.updateLayout(1536, 864);
+    expect(comp.collectionLimit).toBe(3);
+    expect(comp.previewColumns).toBe(9);
+
+    comp.updateLayout(390, 844);
+    expect(comp.collectionLimit).toBe(2);
+    expect(comp.previewColumns).toBeUndefined();
+  });
+
+  it('switches to larger previews without changing collection paging when storage is disabled', () => {
+    httpMock.expectOne(ApiDef.contented.containers).flush({ results: [] });
+    const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Storage is disabled', 'SecurityError');
+    });
+    try {
+      comp.updateLayout(1920, 1080);
+      comp.togglePreviewSize();
+      expect(comp.previewColumns).toBe(6);
+      expect(comp.previewLimit).toBe(6);
+      expect(comp.collectionLimit).toBe(4);
+
+      comp.updateLayout(390, 844);
+      expect(comp.previewLimit).toBe(2);
+      expect(comp.collectionLimit).toBe(2);
+
+      comp.togglePreviewSize();
+      expect(comp.previewLimit).toBe(12);
+    } finally {
+      storage.mockRestore();
+    }
+  });
 
   it('Should be able to tell you that nothing was loaded up', fakeAsync(() => {
     expect(comp.emptyMessage).toBe(undefined);
@@ -236,7 +334,7 @@ describe('TestingContentBrowserCmp', () => {
     expect(comp.idx).withContext('We should now be on the last index').toEqual(lastIdx);
     //console.log("Current", comp.getCurrentContainer(), cnt.id);
     harness.detectChanges();
-    MockData.handleContainerContentLoad(httpMock, [cnt], 3);
+    MockData.handleContainerContentLoad(httpMock, comp.getVisibleContainers(), 3);
     tick(1000);
     harness.detectChanges();
   }));

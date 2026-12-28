@@ -1,11 +1,51 @@
 <div class="content-browser-cmp">
   <contented-nav [containers]="allCnts" [loading]="loading"></contented-nav>
 
-  <main class="library-page">
+  <main class="library-page" [class.browse-wide-page]="previewColumns">
     <header class="library-heading">
       <div>
         <h1>Browse</h1>
         <p>Explore collections and open any item to take a closer look.</p>
+      </div>
+      <div class="browse-actions">
+        <button
+          type="button"
+          mat-stroked-button
+          class="preview-size-toggle"
+          [attr.aria-pressed]="largePreviews"
+          (click)="togglePreviewSize()">
+          <mat-icon>photo_size_select_large</mat-icon>
+          Large previews
+        </button>
+        @if (allCnts.length) {
+          <nav class="browse-pager" aria-label="Collection pages">
+            <button
+              type="button"
+              mat-icon-button
+              aria-label="Previous collections"
+              title="Previous collections"
+              [disabled]="collectionStart === 0"
+              (click)="moveCollectionPage(-1)">
+              <mat-icon>chevron_left</mat-icon>
+            </button>
+            <span class="collection-range" aria-live="polite">
+              @if (collectionStart + 1 === collectionEnd) {
+                Collection {{ collectionEnd }} of {{ allCnts.length }}
+              } @else {
+                Collections {{ collectionStart + 1 }}–{{ collectionEnd }} of {{ allCnts.length }}
+              }
+            </span>
+            <button
+              type="button"
+              mat-icon-button
+              aria-label="Next collections"
+              title="Next collections"
+              [disabled]="collectionEnd === allCnts.length"
+              (click)="moveCollectionPage(1)">
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          </nav>
+        }
       </div>
     </header>
     @if (emptyMessage) {
@@ -14,19 +54,20 @@
     <favorites-cmp></favorites-cmp>
     <contented-view [compactVideo]="true"></contented-view>
 
-    <div class="browse-collections">
+    <div class="browse-collections" [class.browse-large-previews]="largePreviews">
       @for (cnt of getVisibleContainers(); track cnt.id) {
-        <section class="contented-cnt library-panel" name="contents">
+        <section class="contented-cnt library-panel" [class.active-collection]="cnt === getCurrentContainer()">
           <container-nav
             [cnt]="cnt"
             [active]="cnt === getCurrentContainer()"
-            [totalContainers]="allCnts.length"
             [rowIdx]="cnt.rowIdx"
-            [idx]="$index + idx"></container-nav>
+            [idx]="$index + collectionStart"></container-nav>
           <container-cmp
             [container]="cnt"
             [active]="cnt === getCurrentContainer()"
-            [maxRendered]="perRow * 2"></container-cmp>
+            [style.--media-grid-template]="previewColumns ? 'repeat(' + previewColumns + ', minmax(0, 1fr))' : null"
+            [maxRendered]="previewLimit"
+            [maxPrevItems]="largePreviews ? 1 : 2"></container-cmp>
         </section>
       }
     </div>

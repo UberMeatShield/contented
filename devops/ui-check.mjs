@@ -354,6 +354,101 @@ async function checkCompactPages(page, ids) {
   await page.resize(1400, 1000);
 }
 
+async function checkBrowseCollections(page) {
+  const { results: collections } = await json('/api/containers');
+  if (collections.length < 5) {
+    console.log('SKIP  Browse paging: fewer than five fixture collections');
+    return;
+  }
+  const panels = 'document.querySelectorAll(".contented-cnt")';
+  await page.resize(1920, 1080);
+  await page.goto('/ui/browse/0/0');
+  check('wide Browse opens four collections', await page.waitFor(`${panels}.length === 4`));
+  await page.waitFor('!document.querySelector(".contented-cnt mat-progress-bar")');
+  check('wide Browse fits four full-width collections under one pager', await page.eval(`(() => {
+    const stack = document.querySelector('.browse-collections').getBoundingClientRect();
+    const bounds = [...${panels}].map(panel => panel.getBoundingClientRect());
+    return bounds.length === 4 && bounds[3].bottom <= innerHeight && bounds.every((rect, i) =>
+      rect.width === stack.width && (!i || rect.top >= bounds[i - 1].bottom)) &&
+      document.querySelectorAll('.browse-pager').length === 1 &&
+      !document.querySelector('.contented-cnt [aria-label="Next collections"]');
+  })()`));
+  const requests = page.requests.filter(url => /\/api\/containers\/\d+\/contents(?:\?|$)/.test(url));
+  check('wide Browse fetches each visible collection just once', requests.length === 4 && new Set(requests).size === 4, requests);
+  await page.shot('browse-collections-wide');
+
+  const itemNext = '.contented-cnt:nth-child(2) .nav-content-next';
+  if (await page.waitFor(`!!document.querySelector('${itemNext}:enabled')`, Boolean, 2500)) {
+    await page.click(itemNext);
+    check('item navigation stays in its collection and does not shift the page',
+      await page.waitFor(`location.pathname === '/ui/browse/1/1' &&
+        document.querySelector('.contented-cnt:nth-child(2)').matches('.active-collection') &&
+        document.querySelector('.collection-range').textContent.includes('1–4')`));
+  }
+
+  await page.click('.browse-pager [aria-label="Next collections"]');
+  check('next collection page stays within the available collections',
+    await page.waitFor(`location.pathname.startsWith('/ui/browse/4/') &&
+      ${panels}.length === ${Math.min(collections.length - 4, 4)}`));
+  await page.click('.browse-pager [aria-label="Previous collections"]');
+  check('previous collection page restores the first group',
+    await page.waitFor(`location.pathname.startsWith('/ui/browse/0/') && ${panels}.length === 4`));
+
+  await page.resize(1536, 864);
+  check('shorter desktop Browse fits three collections with one row of previews each',
+    await page.waitFor(`(() => {
+      if (${panels}.length !== 3 || ${panels}[2].getBoundingClientRect().bottom > innerHeight) return false;
+      const grids = [...document.querySelectorAll('.contented-cnt .media-grid')];
+      return grids.length > 0 && grids.every(grid => {
+        const tiles = [...grid.children].map(tile => tile.getBoundingClientRect());
+        return tiles.length > 0 && tiles.every(tile => tile.top === tiles[0].top);
+      });
+    })()`));
+
+  await page.resize(390, 844);
+  check('Browse returns to two collections on phones',
+    await page.waitFor(`${panels}.length === 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+  await page.resize(1400, 1000);
+}
+
+async function checkBrowsePreviewSize(page) {
+  const toggle = '.preview-size-toggle';
+  const tile = '.contented-cnt .tile-media';
+  const selection = `document.querySelector('.contented-cnt .preview-content[aria-current="true"] .tile-label')?.textContent`;
+  const pressed = value => `document.querySelector('${toggle}')?.getAttribute('aria-pressed') === '${value}'`;
+  const measure = `Array.from(document.querySelectorAll('${tile}'), el => [el.clientWidth, el.clientHeight])[0]`;
+  const contentRequests = () => page.requests.filter(url => /\/api\/containers\/\d+\/contents(?:\?|$)/.test(url)).length;
+  const path = '/ui/browse/0/3';
+  await page.resize(1920, 1080);
+  await page.goto(path);
+  const compact = await page.waitFor(measure);
+  check('Browse defaults to compact previews', !!compact && await page.eval(pressed(false)));
+  const selected = await page.eval(selection);
+  const before = contentRequests();
+
+  await page.click(toggle);
+  check('Large previews double tile dimensions without changing the selected item or requesting collections again',
+    !!compact && !!selected && await page.waitFor(`(() => {
+      const size = ${measure};
+      return ${pressed(true)} && size?.[0] >= ${compact[0] * 2} && size[1] >= ${compact[1] * 2} &&
+        ${selection} === ${JSON.stringify(selected)} && location.pathname === '${path}';
+    })()`) && contentRequests() === before);
+  await page.shot('browse-large-previews');
+
+  await page.goto('/ui/search');
+  await page.goto(path);
+  check('Browse remembers large previews after returning to the page', await page.waitFor(pressed(true)));
+
+  await page.resize(390, 844);
+  check('Large previews on phones keep the selected tile in view without horizontal overflow',
+    await page.waitFor(`${pressed(true)} && ${selection} === ${JSON.stringify(selected ?? null)} &&
+      document.querySelectorAll('.contented-cnt .preview-content').length <= 4 &&
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+  await page.click(toggle);
+  check('Browse can switch back to compact previews', await page.waitFor(pressed(false)));
+  await page.resize(1400, 1000);
+}
+
 async function checkFilmGallery(page) {
   await page.goto('/ui/video');
   check(
@@ -520,6 +615,8 @@ try {
   await checkReadOnlyText(page, ids);
   await checkPages(page, ids);
   await checkCompactPages(page, ids);
+  await checkBrowseCollections(page);
+  await checkBrowsePreviewSize(page);
   await checkFilmGallery(page);
   await checkVideoViewers(page, await findBrowseVideo(contents));
   await checkSearchTextPreview(page, contents.find(c => c.id === ids.text));

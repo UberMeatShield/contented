@@ -128,14 +128,11 @@ export class ContainerCmp implements OnInit, OnDestroy {
   }
 
   public nextContent() {
-    let contentList = this.container.getContentList() || [];
-    if (this.container.rowIdx < contentList.length) {
+    if (this.container.rowIdx + 1 < this.container.count) {
       this.container.rowIdx++;
-      if (this.container.rowIdx === contentList.length) {
-        GlobalNavEvents.nextContainer();
-      } else {
-        GlobalNavEvents.selectContent(this.container.getCurrentContent(), this.container);
-      }
+      GlobalNavEvents.selectContent(this.container.getCurrentContent(), this.container);
+    } else if (this.container.count) {
+      GlobalNavEvents.nextContainer();
     }
   }
 

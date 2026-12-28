@@ -85,13 +85,13 @@ body {
 
 .media-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+    grid-template-columns: var(--media-grid-template, repeat(auto-fill, minmax(min(100%, var(--media-grid-min, 148px)), 1fr)));
     gap: 6px;
 }
 
 @media (max-width: 560px) {
     .media-grid {
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 108px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--media-grid-min, 108px)), 1fr));
     }
 
     .library-paginator .mat-mdc-paginator-range-label {
