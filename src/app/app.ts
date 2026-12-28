@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
 
 @Component({
   selector: 'app-contented',
   templateUrl: 'app.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class App implements OnInit {

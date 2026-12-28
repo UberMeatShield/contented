@@ -1,5 +1,5 @@
 import { Subscription } from 'rxjs';
-import { OnInit, Component, EventEmitter, Input, Output, HostListener } from '@angular/core';
+import { OnInit, Component, EventEmitter, Input, Output, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { ContentedService } from './contented_service';
 import { finalize } from 'rxjs/operators';
 
@@ -11,6 +11,7 @@ import { getWindowSizes } from './common';
 @Component({
   selector: 'screens-cmp',
   templateUrl: 'screens.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ScreensCmp implements OnInit {

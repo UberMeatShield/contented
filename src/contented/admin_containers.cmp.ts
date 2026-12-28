@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Container } from './container';
 import { ContainerSearchSchema, ContentedService } from './contented_service';
 import { finalize } from 'rxjs/operators';
@@ -13,6 +13,7 @@ import { PageEvent } from '@angular/material/paginator';
 @Component({
   selector: 'admin-container-cmp',
   templateUrl: './admin_containers.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AdminContainersCmp implements OnInit {

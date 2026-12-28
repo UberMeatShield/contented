@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule, Title } from '@angular/platform-browser';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
 
 import { MatCardModule } from '@angular/material/card';
@@ -121,6 +121,6 @@ import { PreviewContentCmp } from './preview_content.cmp';
     MatMenuModule,
     MatRadioModule,
   ],
-  providers: [ContentedService, Title, provideHttpClient(withInterceptorsFromDi())],
+  providers: [ContentedService, Title, provideHttpClient(withXhr(), withInterceptorsFromDi())],
 })
 export class ContentedModule {}

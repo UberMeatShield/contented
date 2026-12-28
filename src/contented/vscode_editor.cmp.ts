@@ -2,7 +2,16 @@
  * Provide the ability to edit the descriptions of content and containers.  Also provide the ability
  * to quickly manage tags.
  */
-import { Component, OnInit, Input, Output, EventEmitter, ViewChild, ElementRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ViewChild,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { ContentedService } from './contented_service';
@@ -23,6 +32,7 @@ import { Tag, VSCodeChange } from './content';
 @Component({
   selector: 'vscode-editor-cmp',
   templateUrl: './vscode_editor.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class VSCodeEditorCmp implements OnInit {

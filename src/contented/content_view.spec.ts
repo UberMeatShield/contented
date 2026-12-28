@@ -1,4 +1,4 @@
-import { fakeAsync, getTestBed, ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { getTestBed, ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpParams } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';

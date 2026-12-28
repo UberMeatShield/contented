@@ -1,5 +1,15 @@
 import { Subscription } from 'rxjs';
-import { OnInit, OnDestroy, Component, EventEmitter, Input, Output, HostListener, ViewChild } from '@angular/core';
+import {
+  OnInit,
+  OnDestroy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  HostListener,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { ContentedService } from './contented_service';
 
@@ -12,6 +22,7 @@ import { getWindowSizes } from './common';
 @Component({
   selector: 'container-cmp',
   templateUrl: 'container.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContainerCmp implements OnInit, OnDestroy {

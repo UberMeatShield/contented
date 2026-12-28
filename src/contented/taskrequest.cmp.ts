@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { finalize, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { ContentedService, TaskSearch, TaskStatus } from './contented_service';
 import { TaskRequest, TASK_STATES } from './task_request';
@@ -18,6 +18,7 @@ interface TaskRequestForm {
 @Component({
   selector: 'task-request-cmp',
   templateUrl: './taskrequest.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class TaskRequestCmp implements OnInit {

@@ -1,6 +1,15 @@
 import * as _ from 'lodash';
 import { Subscription } from 'rxjs';
-import { OnInit, OnDestroy, Component, Input, ViewChild, AfterViewInit, Inject } from '@angular/core';
+import {
+  OnInit,
+  OnDestroy,
+  Component,
+  Input,
+  ViewChild,
+  AfterViewInit,
+  Inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
@@ -19,6 +28,7 @@ interface DialogData {
 @Component({
   selector: 'error-handler-cmp',
   templateUrl: 'error_handler.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ErrorHandlerCmp implements OnInit, OnDestroy {
@@ -112,6 +122,7 @@ export class ErrorHandlerCmp implements OnInit, OnDestroy {
 @Component({
   selector: 'error-dialog',
   templateUrl: 'error_dialog.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ErrorDialogCmp implements AfterViewInit {

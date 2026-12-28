@@ -2,7 +2,6 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "outDir": "../static/tests",
-    "baseUrl": "./test/",
     "types": [
       "vitest/globals",
       "node"

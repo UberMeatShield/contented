@@ -3,7 +3,7 @@
  * to quickly manage tags.  TODO: This component should actually be broken into a pure wrapper around
  * the ngx-monaco intialization and handle just readonly and change emitting.
  */
-import { Component, OnInit, Input, EventEmitter, ViewChild } from '@angular/core';
+import { Component, OnInit, Input, EventEmitter, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
@@ -18,6 +18,7 @@ import * as _ from 'lodash';
 @Component({
   selector: 'editor-content-cmp',
   templateUrl: './editor_content.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class EditorContentCmp implements OnInit {

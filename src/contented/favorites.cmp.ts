@@ -1,4 +1,4 @@
-import { OnInit, Component, Input, HostListener, OnDestroy, ViewChild } from '@angular/core';
+import { OnInit, Component, Input, HostListener, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Content } from './content';
 import { ContentedService } from './contented_service';
 
@@ -15,6 +15,7 @@ import { getWindowSizes } from './common';
 @Component({
   selector: 'favorites-cmp',
   templateUrl: './favorites.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class FavoritesCmp implements OnInit, OnDestroy {

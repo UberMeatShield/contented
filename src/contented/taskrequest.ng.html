@@ -73,7 +73,7 @@
         @if (element.operation === 'detect_duplicates' && element.complexMessage) {
           <div>
             @if (!!element.complexMessage[0]?.duplicate_id) {
-              <a class="duplicate-link" [routerLink]="['/ui/content/', element.complexMessage[0]?.duplicate_id]">
+              <a class="duplicate-link" [routerLink]="['/ui/content/', element.complexMessage[0].duplicate_id]">
                 Duplicate Found! {{ element.complexMessage[0]?.duplicate_src }}
               </a>
             }

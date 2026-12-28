@@ -1,4 +1,4 @@
-import { OnInit, Component, Input } from '@angular/core';
+import { OnInit, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Content } from './content';
 import { ContentedService } from './contented_service';
 import { ActivatedRoute, Router, ParamMap } from '@angular/router';
@@ -9,6 +9,7 @@ import { GlobalBroadcast } from './global_message';
 @Component({
   selector: 'content-view',
   templateUrl: './content_view.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContentViewCmp implements OnInit {
