@@ -1,15 +1,17 @@
 <div class="vscode-editor-cmp" #container>
-    <div class="vs-container" [style.height]="editorHeight + 'px'">
-      <ngx-monaco-editor #vseditor
-        [options]="editorOptions"
-        [(ngModel)]="editorValue"
-        (onInit)="afterMonacoInit($event)"
-      ></ngx-monaco-editor>
-    </div>
-    <div class="vs-code-tagging" *ngIf="showTagging && initialized">
+  <div class="vs-container" [style.height]="editorHeight + 'px'">
+    <monaco-editor-cmp
+      [options]="editorOptions"
+      [value]="editorValue"
+      (valueChange)="editorChanged($event)"
+      (ready)="afterMonacoInit($event)"></monaco-editor-cmp>
+  </div>
+  @if (showTagging && initialized) {
+    <div class="vs-code-tagging">
       Tags:
-      <span class="content-tag" *ngFor="let tag of getTokens()">
-        {{tag}}
-      </span>
+      @for (tag of getTokens(); track tag) {
+        <span class="content-tag"> {{ tag }} </span>
+      }
     </div>
+  }
 </div>

@@ -1,5 +1,5 @@
 import { Subscription } from 'rxjs';
-import { OnInit, OnDestroy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { OnInit, OnDestroy, Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ContentedService } from './contented_service';
 import { Container, LoadStates } from './container';
 import { Content } from './content';
@@ -13,6 +13,7 @@ import * as _ from 'lodash';
 @Component({
   selector: 'container-nav',
   templateUrl: 'container_nav.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContainerNavCmp implements OnInit, OnDestroy {

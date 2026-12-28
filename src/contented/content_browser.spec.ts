@@ -11,7 +11,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { ContentBrowserCmp } from '../contented/content_browser.cmp';
 import { ContentedService } from '../contented/contented_service';
-import { ContentedModule, WaitForMonacoLoad } from '../contented/contented_module';
+import { ContentedModule } from '../contented/contented_module';
 import { Container } from '../contented/container';
 import { Content } from '../contented/content';
 import { ApiDef } from '../contented/api_def';
@@ -285,8 +285,6 @@ describe('TestingContentBrowserCmp', () => {
     harness.detectChanges();
     await harness.fixture.whenRenderingDone();
     harness.detectChanges();
-
-    await WaitForMonacoLoad();
 
     httpMock.expectOne(ApiDef.contented.download.replace('{mcID}', contentId)).flush('What');
     harness.detectChanges();

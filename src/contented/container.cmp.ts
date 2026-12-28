@@ -1,5 +1,15 @@
 import { Subscription } from 'rxjs';
-import { OnInit, OnDestroy, Component, EventEmitter, Input, Output, HostListener, ViewChild } from '@angular/core';
+import {
+  OnInit,
+  OnDestroy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  HostListener,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { ContentedService } from './contented_service';
 
@@ -12,6 +22,7 @@ import { getWindowSizes } from './common';
 @Component({
   selector: 'container-cmp',
   templateUrl: 'container.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContainerCmp implements OnInit, OnDestroy {
@@ -165,7 +176,7 @@ export class ContainerCmp implements OnInit, OnDestroy {
   }
 
   // TODO: Being called abusively in the constructor rather than on page resize events
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     // This should be based on the container not the window
     // but unfortunately we call it before it is in the dom and visible

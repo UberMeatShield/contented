@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule, Title } from '@angular/platform-browser';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
 
 import { MatCardModule } from '@angular/material/card';
@@ -45,68 +45,9 @@ import { ErrorHandlerCmp, ErrorDialogCmp } from './error_handler.cmp';
 import { ByteFormatterPipe, DurationFormatPipe } from './filters';
 import { SafePipe } from './safe.pipe';
 
-import { MonacoEditorModule, NgxMonacoEditorConfig } from 'ngx-monaco-editor-v2';
-import { TagLang } from './tagging_syntax';
-
+import { MonacoEditorCmp } from './monaco_editor.cmp';
 import { FavoritesCmp } from './favorites.cmp';
 import { PreviewContentCmp } from './preview_content.cmp';
-
-var MONACO_LOADED = false;
-let GIVE_UP = 0;
-function monacoPoller(resolve: any, reject: any) {
-  if (MONACO_LOADED) {
-    console.log('Monaco loaded');
-    return resolve((window as any).monaco);
-  } else {
-    if (GIVE_UP > 4) {
-      reject('Monaco was not loaded within the required timeframe');
-    }
-    GIVE_UP++;
-    setTimeout(() => {
-      console.log('Waiting for Monaco to load');
-      monacoPoller(resolve, reject);
-    }, GIVE_UP * 500);
-  }
-}
-
-export let MonacoLoaded: Promise<any>;
-
-export async function WaitForMonacoLoad() {
-  MonacoLoaded = new Promise((resolve: any, reject: any) => {
-    return monacoPoller(resolve, reject);
-  });
-  return await MonacoLoaded.then(() => {
-    console.log('Monaco Resolved this is used in test Cases');
-  });
-}
-
-// Kinda annoying this has to be configured like this but I suppose it ok.
-const monacoConfig: NgxMonacoEditorConfig = {
-  baseUrl: '/public/static/monaco/min/vs',
-
-  defaultOptions: {
-    wordWrap: 'on',
-    minimap: { enabled: false },
-    scrollbar: {
-      alwaysConsumeMouseWheel: false, // This prevents from intercepting the page scroll
-      handleMouseWheel: false, // This prevents it from scrolling and hiding editing
-    },
-  },
-  onMonacoLoad: () => {
-    // Can just make this do a call to the system and pull back a file that is generated that has the tags.
-    /*
-    console.log("Now here is where we register a new language for tags.");
-    let monaco = (<any>window).monaco;
-    let lang = monaco.languages;
-    lang.register({id: "tagging"});
-    lang.setMonarchTokensProvider("tagging", TAGGING_SYNTAX);
-    */
-    console.log('onMonacoLoad has been called');
-    MONACO_LOADED = true;
-    let tl = new TagLang();
-    tl.loadLanguage((<any>window).monaco, 'tagging');
-  },
-};
 
 @NgModule({
   declarations: [
@@ -134,6 +75,7 @@ const monacoConfig: NgxMonacoEditorConfig = {
     TagsCmp,
     TaskRequestCmp,
     TasksCmp,
+    MonacoEditorCmp,
     VSCodeEditorCmp,
     ErrorHandlerCmp,
     ErrorDialogCmp,
@@ -161,7 +103,6 @@ const monacoConfig: NgxMonacoEditorConfig = {
     FormsModule,
     ReactiveFormsModule,
     RouterModule,
-    MonacoEditorModule.forRoot(monacoConfig),
     MatProgressBarModule,
     MatCardModule,
     MatButtonModule,
@@ -180,6 +121,6 @@ const monacoConfig: NgxMonacoEditorConfig = {
     MatMenuModule,
     MatRadioModule,
   ],
-  providers: [ContentedService, Title, provideHttpClient(withInterceptorsFromDi())],
+  providers: [ContentedService, Title, provideHttpClient(withXhr(), withInterceptorsFromDi())],
 })
 export class ContentedModule {}

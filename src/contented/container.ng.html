@@ -1,10 +1,9 @@
 <div class="container-cmp">
-
-  <div style="visibility: hidden; position: fixed"
+  <div
+    style="visibility: hidden; position: fixed"
     [style.left]="contextMenuPosition.x"
     [style.top]="contextMenuPosition.y"
-    [matMenuTriggerFor]="contextMenu">
-  </div>
+    [matMenuTriggerFor]="contextMenu"></div>
   <mat-menu #contextMenu="matMenu">
     <ng-template matMenuContent let-content="content">
       <button mat-menu-item (click)="addFavorite(content)">Toggle Favorite</button>
@@ -12,19 +11,20 @@
     </ng-template>
   </mat-menu>
 
-  <div *ngIf="container" class="cnt-contents" 
-    [style.min-height]="(previewHeight + 20) * 2 + 'px'"
-  >
-    <preview-content-cmp *ngFor="let content of getVisibleSet()"
-      [content]="content"
-      [previewWidth]="previewWidth"
-      [previewHeight]="previewHeight"
-      [active]="active && (content === container.getCurrentContent())"
-      (click)="clickContent(content)"
-      (contextmenu)="onContextMenu($event, content)"
-    ></preview-content-cmp>
-  </div>
-  <div class="cnt-empty" *ngIf="!container || !container.contents">
-    Empty Directory
-  </div>
+  @if (container) {
+    <div class="cnt-contents" [style.min-height]="(previewHeight + 20) * 2 + 'px'">
+      @for (content of getVisibleSet(); track content) {
+        <preview-content-cmp
+          [content]="content"
+          [previewWidth]="previewWidth"
+          [previewHeight]="previewHeight"
+          [active]="active && content === container.getCurrentContent()"
+          (click)="clickContent(content)"
+          (contextmenu)="onContextMenu($event, content)"></preview-content-cmp>
+      }
+    </div>
+  }
+  @if (!container || !container.contents) {
+    <div class="cnt-empty">Empty Directory</div>
+  }
 </div>

@@ -1,4 +1,13 @@
-import { Component, OnInit, AfterViewInit, Input, Output, EventEmitter, ViewChild } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  AfterViewInit,
+  Input,
+  Output,
+  EventEmitter,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { finalize, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { ContentedService } from './contented_service';
 import { TaskRequest, TASK_STATES } from './task_request';
@@ -10,6 +19,7 @@ import * as _ from 'lodash';
 @Component({
   selector: 'tasks-cmp',
   templateUrl: './tasks.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class TasksCmp implements OnInit {

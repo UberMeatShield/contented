@@ -1,24 +1,25 @@
 <div class="preview-content-cmp">
-  <div *ngIf="!!content" class="preview-content preview-is{{content.shouldUseTypedPreview()}}"
-    [class.video-overlay]="content.isVideo()"
-    [class.current-content]="active"
-    [class.content-duplicate]="content.duplicate"
-    [style.width]="previewWidth + 'px'"
-    [style.height]="previewHeight + 'px'"
-    (click)="clickContent(content)"
-    title="{{content.description || content.src}}"
-    >
-    <!-- Assume that every preview is actually going to be an image -->
-    <img class="preview-img"
-      [id]="'preview_' + content.id"
-      [src]="content.previewUrl" 
-      *ngIf="!content.shouldUseTypedPreview()"
-    > 
-
-    <!-- Probably an HTML pipe or component would make the most sense to keep it DRY. -->
-    <span class="preview-type" *ngIf="content.shouldUseTypedPreview()">
-      <mat-icon>{{content.shouldUseTypedPreview()}}</mat-icon>
-      {{content.src}}
-    </span>
-  </div>
+  @if (!!content) {
+    <div
+      class="preview-content preview-is{{ content.shouldUseTypedPreview() }}"
+      [class.video-overlay]="content.isVideo()"
+      [class.current-content]="active"
+      [class.content-duplicate]="content.duplicate"
+      [style.width]="previewWidth + 'px'"
+      [style.height]="previewHeight + 'px'"
+      (click)="clickContent(content)"
+      title="{{ content.description || content.src }}">
+      <!-- Assume that every preview is actually going to be an image -->
+      @if (!content.shouldUseTypedPreview()) {
+        <img class="preview-img" [id]="'preview_' + content.id" [src]="content.previewUrl" />
+      }
+      <!-- Probably an HTML pipe or component would make the most sense to keep it DRY. -->
+      @if (content.shouldUseTypedPreview()) {
+        <span class="preview-type">
+          <mat-icon>{{ content.shouldUseTypedPreview() }}</mat-icon>
+          {{ content.src }}
+        </span>
+      }
+    </div>
+  }
 </div>

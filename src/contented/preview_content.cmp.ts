@@ -1,4 +1,4 @@
-import { OnInit, Component, Input, HostListener, Output, EventEmitter } from '@angular/core';
+import { OnInit, Component, Input, HostListener, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { Content } from './content';
 import { ContentedService } from './contented_service';
 import { ActivatedRoute, Router, ParamMap } from '@angular/router';
@@ -14,6 +14,7 @@ import _ from 'lodash';
 @Component({
   selector: 'preview-content-cmp',
   templateUrl: './preview_content.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class PreviewContentCmp {

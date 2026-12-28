@@ -1,6 +1,6 @@
 # Contented architecture
 
-This is a map of the current Gin/GORM + Angular 19 app. It describes what the code does now, not the older Buffalo layout.
+This is a map of the current Gin/GORM + Angular 22 app. It describes what the code does now, not the older Buffalo layout.
 
 ## Runtime shape
 
@@ -30,7 +30,7 @@ flowchart LR
 | `pkg/utils` | Filesystem discovery, ffmpeg preview/encode, in-memory store |
 | `pkg/worker` | In-process `TaskQueue` channels |
 | `pkg/test_common` | Shared test setup and fixture helpers |
-| `src/` | Angular 19 NgModule SPA |
+| `src/` | Angular 22 NgModule SPA |
 
 ## Memory vs database
 
@@ -78,7 +78,7 @@ ffmpeg must be installed. libvmaf and 1-second SSIM hashing are not used.
 
 ## Frontend
 
-The Angular app is an NgModule SPA under `src/`. It uses RxJS Observables and `HttpClient`, not signals or NgRx. `make typescript` writes `public/build`. `make monaco-copy` writes tagging editor assets to `public/static`. Gin serves those directories and returns `index.html` for UI routes.
+The Angular app is an NgModule SPA under `src/`. It uses RxJS Observables and `HttpClient`, not signals or NgRx. `make typescript` writes `public/build`. The build includes the Monaco tagging editor as a separate chunk that loads when an editor is shown. Gin serves `public/build` and returns `index.html` for UI routes.
 
 Dev loop: `make ngdev` watches the Angular build; `make dev` runs Gin.
 

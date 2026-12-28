@@ -29,8 +29,8 @@ describe('TestingContentedService', () => {
       providers: [ContentedService],
     }).compileComponents();
 
-    service = TestBed.get(ContentedService);
-    httpMock = TestBed.get(HttpTestingController);
+    service = TestBed.inject(ContentedService);
+    httpMock = TestBed.inject(HttpTestingController);
   }));
 
   afterEach(() => {

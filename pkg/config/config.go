@@ -91,7 +91,7 @@ type DirConfigEntry struct {
 	UseDatabase        bool   // Should it use the database or an in memory version
 	CoreCount          int    // How many cores are likely available (used in creating multithread workers / previews)
 	StaticResourcePath string // The location where compiled js and css is hosted (container vs dev server)
-	StaticLibraryPath  string // Library includes (monaco just doesn't want to build in)
+	StaticLibraryPath  string // Extra static files served from /public/static
 	ReadOnly           bool   // Can you edit content on this site
 	TagFile            string // A file to use in populating tags
 	Initialized        bool   // Has the configuration actually be initialized properly

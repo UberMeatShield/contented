@@ -1,0 +1,10 @@
+---
+description: Prefer make test-fast for ordinary Go checks
+alwaysApply: true
+---
+
+# Test runs
+
+Prefer `make test-fast` for ordinary Go checks.
+
+Run `make test-media`, or full `make test`, when media code changed. Media code includes `pkg/utils` preview, encode, ffmpeg, and duplicate-detection paths.

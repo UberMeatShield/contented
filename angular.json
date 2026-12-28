@@ -21,8 +21,17 @@
               "src/polyfills.ts"
             ],
             "assets": ["src/assets", "src/favicon.ico"],
-            "styles": ["src/scss/app-theme.scss", "src/scss/main.scss"],
+            "styles": [
+              "src/scss/app-theme.scss",
+              "src/scss/main.scss",
+              {
+                "input": "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+                "bundleName": "monaco",
+                "inject": false
+              }
+            ],
             "scripts": [],
+            "loader": { ".ttf": "file" },
             "allowedCommonJsDependencies": [
               "lodash",
               "moment",

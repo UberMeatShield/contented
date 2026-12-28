@@ -2,12 +2,20 @@
  * Provide the ability to edit the descriptions of content and containers.  Also provide the ability
  * to quickly manage tags.
  */
-import { Component, OnInit, AfterViewInit, Input, Output, EventEmitter, ViewChild } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  AfterViewInit,
+  Input,
+  Output,
+  EventEmitter,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActivatedRoute, Router, ParamMap } from '@angular/router';
 import { FormBuilder, NgForm, FormControl, FormGroup, Validators } from '@angular/forms';
 import { finalize, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatRipple } from '@angular/material/core';
-import { EditorComponent } from 'ngx-monaco-editor-v2';
 import { ContentedService } from './contented_service';
 import { Content } from './content';
 import { Container } from './container';
@@ -17,11 +25,10 @@ import * as _ from 'lodash';
 @Component({
   selector: 'splash-cmp',
   templateUrl: './splash.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SplashCmp implements OnInit {
-  @ViewChild('EDITOR') editor?: EditorComponent;
-
   @Input() editForm?: FormGroup;
   @Input() editorValue: string = '';
   @Input() descriptionControl?: FormControl<string | null>;

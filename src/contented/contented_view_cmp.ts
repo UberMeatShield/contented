@@ -8,6 +8,7 @@ import {
   HostListener,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { Content } from './content';
 import { GlobalNavEvents, NavTypes, NavEventMessage } from './nav_events';
@@ -23,6 +24,7 @@ import { getWindowSizes } from './common';
 @Component({
   selector: 'contented-view',
   templateUrl: './contented_view.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContentedViewCmp implements OnInit, OnDestroy {
@@ -141,7 +143,7 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     // Probably should just set it via dom calculation of the actual parent
     // container?  Maybe?  but then I actually DO want scroll in some cases.

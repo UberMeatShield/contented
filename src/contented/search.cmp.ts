@@ -11,6 +11,7 @@ import {
   Inject,
   ElementRef,
   OnDestroy,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { ContentedService, ContentSearchSchema } from './contented_service';
 import { Content, Tag, VSCodeChange } from './content';
@@ -28,6 +29,7 @@ import { getWindowSizes } from './common';
 @Component({
   selector: 'search-cmp',
   templateUrl: './search.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SearchCmp implements OnInit {
@@ -205,7 +207,7 @@ export class SearchCmp implements OnInit {
   }
 
   // TODO: Being called abusively in the content rather than on page resize events
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions() {
     const { width, height } = getWindowSizes();
 
@@ -244,6 +246,7 @@ export class SearchCmp implements OnInit {
 @Component({
   selector: 'search-dialog',
   templateUrl: 'search_dialog.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SearchDialog implements AfterViewInit {

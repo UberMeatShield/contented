@@ -28,7 +28,7 @@ describe('TestingContainerCmp', () => {
       teardown: { destroyAfterEach: false },
     }).compileComponents();
 
-    service = TestBed.get(ContentedService);
+    service = TestBed.inject(ContentedService);
     fixture = TestBed.createComponent(ContainerCmp);
     comp = fixture.componentInstance;
 

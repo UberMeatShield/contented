@@ -1,76 +1,101 @@
 <div class="container-nav-cmp" [class.current-content-cnt]="active">
-  <div *ngIf="cnt">
-    <mat-progress-bar
-      [value]="cnt.count ? ((cnt.rowIdx + 1) * 100 / cnt.count) : 1"
-      [color]="'primary'"
-      [bufferValue]="cnt.total || 0"
-      [mode]="cnt.count === cnt.total ? 'determinate' : 'buffer'"
-    ></mat-progress-bar>
-
-    <div class="container-bar primary">
-      <div class="container-preview-loc">
-        <img class="container-preview-img" [src]="cnt.previewUrl" *ngIf="cnt.previewUrl">
-      </div>
-
-      <div class="container-bar-info">
-        <div class="container-bar-controls" *ngIf="!!navForm">
-          <button type="button" mat-icon-button (click)="prevContainer()" class="nav-cnt-previous" title="Next Container">
-            <mat-icon>skip_previous</mat-icon>
-          </button>
-          <button type="button" mat-icon-button (click)="prev()" class="nav-content-previous" title="Previous Content">
-            <mat-icon>navigate_before</mat-icon>
-          </button>
-          <form #navFormIndexing [formGroup]="navForm">
-            <mat-form-field floatLabel="auto">
-              <input class="cnt-row-idx" matInput [formControl]="idxControl" name="rowIdx" type="number" min="0" max="{{cnt.total}}">
-            </mat-form-field>
-          </form>
-          <button type="button" mat-icon-button (click)="next()" class="nav-content-next" title="Next Content">
-            <mat-icon>navigate_next</mat-icon>
-          </button>
-          <button type="button" mat-icon-button (click)="nextContainer()" class="nav-cnt-next" title="Next Container">
-            <mat-icon>skip_next</mat-icon>
-          </button>
+  @if (cnt) {
+    <div>
+      <mat-progress-bar
+        [value]="cnt.count ? ((cnt.rowIdx + 1) * 100) / cnt.count : 1"
+        [color]="'primary'"
+        [bufferValue]="cnt.total || 0"
+        [mode]="cnt.count === cnt.total ? 'determinate' : 'buffer'"></mat-progress-bar>
+      <div class="container-bar primary">
+        <div class="container-preview-loc">
+          @if (cnt.previewUrl) {
+            <img class="container-preview-img" [src]="cnt.previewUrl" />
+          }
         </div>
-
-        <span class="bar-spacer">
-          Selected: 
-          <a target="window" class="cnt-name"
-            href="/api/containers/{{cnt.id}}"
-          >{{cnt.name}}</a>
-          
-          <span *ngIf="currentContent">
-            /
-            <a target="window" class="current-item" href="{{currentContent.fullUrl}}"> {{currentContent.src}}</a>
-            <span class="content-size-info"> {{currentContent.size | byteFormatter: 0}}</span>
-            <span class="content-content-type"> {{currentContent.content_type}}</span>
+        <div class="container-bar-info">
+          @if (!!navForm) {
+            <div class="container-bar-controls">
+              <button
+                type="button"
+                mat-icon-button
+                (click)="prevContainer()"
+                class="nav-cnt-previous"
+                title="Next Container">
+                <mat-icon>skip_previous</mat-icon>
+              </button>
+              <button
+                type="button"
+                mat-icon-button
+                (click)="prev()"
+                class="nav-content-previous"
+                title="Previous Content">
+                <mat-icon>navigate_before</mat-icon>
+              </button>
+              <form #navFormIndexing [formGroup]="navForm">
+                <mat-form-field floatLabel="auto">
+                  <input
+                    class="cnt-row-idx"
+                    matInput
+                    [formControl]="idxControl"
+                    name="rowIdx"
+                    type="number"
+                    min="0"
+                    max="{{ cnt.total }}" />
+                </mat-form-field>
+              </form>
+              <button type="button" mat-icon-button (click)="next()" class="nav-content-next" title="Next Content">
+                <mat-icon>navigate_next</mat-icon>
+              </button>
+              <button
+                type="button"
+                mat-icon-button
+                (click)="nextContainer()"
+                class="nav-cnt-next"
+                title="Next Container">
+                <mat-icon>skip_next</mat-icon>
+              </button>
+            </div>
+          }
+          <span class="bar-spacer">
+            Selected:
+            <a target="window" class="cnt-name" href="/api/containers/{{ cnt.id }}">{{ cnt.name }}</a>
+            @if (currentContent) {
+              <span>
+                /
+                <a target="window" class="current-item" href="{{ currentContent.fullUrl }}">
+                  {{ currentContent.src }}</a
+                >
+                <span class="content-size-info"> {{ currentContent.size | byteFormatter: 0 }}</span>
+                <span class="content-content-type"> {{ currentContent.content_type }}</span>
+              </span>
+            }
           </span>
-        </span>
-
-        <!-- Event emit for the rowIdx for this component -->
-        <form class="container-meta-text bar-spacer" *ngIf="cnt && cnt.contents">
-          Loaded: <span class="cnt-max-count">{{cnt.contents.length}}</span>/<span class="cnt-total">{{cnt.total}}</span>
-          <span *ngIf="cnt.contents.length && cnt.contents.length < cnt.total">
-            press (F) or: 
-            <button class="btn-full-load-ctn" (click)="fullLoadContainer(cnt)">
-              Load ({{ cnt.total - cnt.count }}) Items
-            </button>
-          </span>
-        </form>
-
-        <span class="bar-spacer">
-          {{idx + 1}} of {{totalContainers}} Containers.
-        </span>
-      </div>
-
+          <!-- Event emit for the rowIdx for this component -->
+          @if (cnt && cnt.contents) {
+            <form class="container-meta-text bar-spacer">
+              Loaded: <span class="cnt-max-count">{{ cnt.contents.length }}</span
+              >/<span class="cnt-total">{{ cnt.total }}</span>
+              @if (cnt.contents.length && cnt.contents.length < cnt.total) {
+                <span>
+                  press (F) or:
+                  <button class="btn-full-load-ctn" (click)="fullLoadContainer(cnt)">
+                    Load ({{ cnt.total - cnt.count }}) Items
+                  </button>
+                </span>
+              }
+            </form>
+          }
+          <span class="bar-spacer"> {{ idx + 1 }} of {{ totalContainers }} Containers. </span>
+        </div>
         <div class="bar-spacer">
-          <mat-progress-spinner
-            *ngIf="cnt.loadState === ContainerLoadStates.Loading"
-            [diameter]="32"
-            [mode]="'indeterminate'">
-          </mat-progress-spinner>
+          @if (cnt.loadState === ContainerLoadStates.Loading) {
+            <mat-progress-spinner [diameter]="32" [mode]="'indeterminate'"> </mat-progress-spinner>
+          }
         </div>
-
-    </div> <!-- End Container bar info -->
-  </div> <!-- End cnt -->
-</div> <!-- End Component -->
+      </div>
+      <!-- End Container bar info -->
+    </div>
+  }
+  <!-- End cnt -->
+</div>
+<!-- End Component -->

@@ -21,7 +21,7 @@ RUN go build -o /src/contented/bin/contented ./cmd/app/main.go
 #======================================================================================
 # Build out the angular and front end code
 #======================================================================================
-FROM node:20 AS angular
+FROM node:26 AS angular
 
 RUN mkdir /contented
 WORKDIR /contented
@@ -29,10 +29,10 @@ ADD . .
 
 # Clear out any Mac or other OS binaries from an external install
 RUN rm -rf public && rm -rf node_modules && mkdir -p public
-RUN apt-get update && apt-get install -y rsync && rm -rf /var/lib/apt/lists/*
-RUN yarn install
+# The Node image does not include yarn since version 26
+RUN npm install -g yarn@1.22.22
+RUN yarn install --frozen-lockfile
 RUN make typescript
-RUN make monaco-copy
 RUN ls -la /contented/public && ls -la /contented/public/build/index.html
 
 #======================================================================================
@@ -48,7 +48,6 @@ COPY .env .
 
 COPY --from=builder /src/contented/bin/contented /usr/bin/contented
 COPY --from=angular /contented/public/build /public/build
-COPY --from=angular /contented/public/static /public/static
 RUN chmod +x /usr/bin/contented
 
 # Uncomment to run the binary in "production" mode:

@@ -1,5 +1,5 @@
 import { SearchCmp } from './search.cmp';
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Content } from './content';
 import { GlobalNavEvents } from './nav_events';
 import { GlobalBroadcast } from './global_message';
@@ -9,6 +9,7 @@ import * as _ from 'lodash';
 @Component({
   selector: 'admin-search-cmp',
   templateUrl: './search.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AdminSearchCmp extends SearchCmp {

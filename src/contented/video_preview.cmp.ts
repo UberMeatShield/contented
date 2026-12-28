@@ -10,6 +10,7 @@ import {
   HostListener,
   ViewChild,
   Inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { ContentedService } from './contented_service';
 import { Content } from './content';
@@ -29,6 +30,7 @@ interface ScreenDialogData {
 @Component({
   selector: 'video-preview-cmp',
   templateUrl: './video_preview.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class VideoPreviewCmp implements OnInit {
@@ -80,7 +82,7 @@ export class VideoPreviewCmp implements OnInit {
   }
 
   // Rather than window I should probably make it the containing dom element?
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   public calculateDimensions(): void {
     const { width, height } = getWindowSizes();
 
@@ -120,6 +122,7 @@ export class VideoPreviewCmp implements OnInit {
 @Component({
   selector: 'screen-dialog',
   templateUrl: 'screen_dialog.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ScreenDialog implements AfterViewInit {

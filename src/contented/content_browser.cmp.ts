@@ -1,5 +1,5 @@
 import { Subscription } from 'rxjs';
-import { OnInit, OnDestroy, Component, Input, HostListener } from '@angular/core';
+import { OnInit, OnDestroy, Component, Input, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { ContentedService } from './contented_service';
 import { Container, LoadStates } from './container';
 import { Content } from './content';
@@ -14,6 +14,7 @@ import _ from 'lodash';
 @Component({
   selector: 'content-browser',
   templateUrl: 'content_browser.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContentBrowserCmp implements OnInit, OnDestroy {

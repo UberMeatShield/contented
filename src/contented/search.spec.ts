@@ -12,7 +12,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { SearchCmp } from '../contented/search.cmp';
 import { ContentedService } from '../contented/contented_service';
-import { ContentedModule, WaitForMonacoLoad } from '../contented/contented_module';
+import { ContentedModule } from '../contented/contented_module';
 import { Container } from '../contented/container';
 import { ApiDef } from '../contented/api_def';
 

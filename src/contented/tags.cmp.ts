@@ -1,4 +1,4 @@
-import { OnInit, Component, Input, Output, ViewChild, EventEmitter } from '@angular/core';
+import { OnInit, Component, Input, Output, ViewChild, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { Tag, VSCodeChange } from './content';
 import { ContentedService, PageResponse } from './contented_service';
 
@@ -53,6 +53,7 @@ const editorOptions = {
 @Component({
   selector: 'tags-cmp',
   templateUrl: './tags.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class TagsCmp {

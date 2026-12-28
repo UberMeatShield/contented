@@ -3,11 +3,11 @@
   <contented-nav [loading]="loading" [containers]="containers"></contented-nav>
   <favorites-cmp></favorites-cmp>
 
-  <div style="visibility: hidden; position: fixed"
+  <div
+    style="visibility: hidden; position: fixed"
     [style.left]="contextMenuPosition.x"
     [style.top]="contextMenuPosition.y"
-    [matMenuTriggerFor]="contextMenu">
-  </div>
+    [matMenuTriggerFor]="contextMenu"></div>
   <mat-menu #contextMenu="matMenu">
     <ng-template matMenuContent let-content="content">
       <button mat-menu-item (click)="addFavorite(content)">Toggle Favorite</button>
@@ -15,51 +15,51 @@
     </ng-template>
   </mat-menu>
 
-  <form *ngIf="options" #videoForm [formGroup]="options" (keypress)="$event.stopPropagation()">
-    <div class="search-form">
-        <div class="search-tags" *ngIf="this.options">
-          <tags-cmp
-           [tags]="tags"
-           [editorValue]="searchText"
-           (tagsChanged)="changedSearch($event)"
-          ></tags-cmp>
-        </div>
+  @if (options) {
+    <form #videoForm [formGroup]="options" (keypress)="$event.stopPropagation()">
+      <div class="search-form">
+        @if (this.options) {
+          <div class="search-tags">
+            <tags-cmp [tags]="tags" [editorValue]="searchText" (tagsChanged)="changedSearch($event)"></tags-cmp>
+          </div>
+        }
         <div class="form-group search-type-selector">
           <mat-radio-group [formControl]="searchType" aria-label="Select to modify the search type">
             <mat-radio-button value="text">By Text</mat-radio-button>
             <mat-radio-button value="tags">By Tags</mat-radio-button>
           </mat-radio-group>
         </div>
-
-        <mat-paginator
-          [length]="total"
-          [pageSize]="pageSize"
-          (page)="pageEvt($event)"
-        ></mat-paginator>
-
-        <span *ngIf="selectedContainer">
-          Filtering inside: {{selectedContainer.name}}
-          <button type="button" mat-mini-fab color="warn" (click)="selectContainer(undefined)">
-            <mat-icon aria-label="Stop filtering on container">close</mat-icon>
-          </button>
-        </span>
-    </div>
-  </form>
+        <mat-paginator [length]="total" [pageSize]="pageSize" (page)="pageEvt($event)"></mat-paginator>
+        @if (selectedContainer) {
+          <span>
+            Filtering inside: {{ selectedContainer.name }}
+            <button type="button" mat-mini-fab color="warn" (click)="selectContainer(undefined)">
+              <mat-icon aria-label="Stop filtering on container">close</mat-icon>
+            </button>
+          </span>
+        }
+      </div>
+    </form>
+  }
 
   <!-- Hidden unless the user expands it -->
   <contented-view></contented-view>
 
-  <div *ngIf="content && content.length > 0">
-    <video-preview-cmp 
-      [selected]="selectedContent?.id === content.id"
-      [content]="content"
-      *ngFor="let content of getVisibleSet()"
-      [allowScreens]="shouldLoadScreens(content)"
-      (loadedScreensComplete)="onLoadedScreensComplete(content)"
-      (contextmenu)="onContextMenu($event, content)"
-    ></video-preview-cmp>
-  </div>
-  <div *ngIf="content && content.length === 0">
-    <p>No content found</p>
-  </div>
+  @if (content && content.length > 0) {
+    <div>
+      @for (content of getVisibleSet(); track content) {
+        <video-preview-cmp
+          [selected]="selectedContent?.id === content.id"
+          [content]="content"
+          [allowScreens]="shouldLoadScreens(content)"
+          (loadedScreensComplete)="onLoadedScreensComplete(content)"
+          (contextmenu)="onContextMenu($event, content)"></video-preview-cmp>
+      }
+    </div>
+  }
+  @if (content && content.length === 0) {
+    <div>
+      <p>No content found</p>
+    </div>
+  }
 </div>

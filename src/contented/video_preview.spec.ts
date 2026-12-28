@@ -39,13 +39,13 @@ describe('TestingVideoPreviewCmp', () => {
       providers: [ContentedService],
     }).compileComponents();
 
-    service = TestBed.get(ContentedService);
+    service = TestBed.inject(ContentedService);
     fixture = TestBed.createComponent(VideoPreviewCmp);
-    httpMock = TestBed.get(HttpTestingController);
+    httpMock = TestBed.inject(HttpTestingController);
     comp = fixture.componentInstance;
     de = fixture.debugElement.query(By.css('.video-preview-cmp'));
     el = de.nativeElement;
-    router = TestBed.get(Router);
+    router = TestBed.inject(Router);
     router.initialNavigation();
   }));
 

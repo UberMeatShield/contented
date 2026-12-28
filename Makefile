@@ -20,7 +20,6 @@ setup:
 	make db-populate
 	make preview
 	make typescript
-	make monaco-copy
 	make dev
 
 # Build the container that can run the application using Gorm, Gin and defaulting to memory DB 
@@ -67,8 +66,12 @@ ngdev:
 
 .PHONY: ngtest
 ngtest:
-	make monaco-copy
 	yarn run ng test
+
+# Browser checks for the Monaco editor and page loads. Needs Google Chrome, make typescript and a running make dev.
+.PHONY: ui-check
+ui-check:
+	node devops/ui-check.mjs
 
 # Often a run with eslint --fix will actually handle just about everything
 .PHONY: lint
@@ -110,26 +113,6 @@ clean:
 	rm -rf ./public/*
 	rm -rf ./build/*
 
-# We do not need the full Monaco editor in the deployment or container but these files are required.
-.PHONY: monaco-copy
-monaco-copy:
-	mkdir -p ./public/static/monaco/min/vs/base/common/worker
-	mkdir -p ./public/static/monaco/min/vs/base/worker
-	mkdir -p ./public/static/monaco/min/vs/editor
-	mkdir -p ./public/static/monaco/min/vs/base/browser/ui/codicons/codicon/
-
-	rsync -u ./node_modules/monaco-editor/min/vs/loader.js ./public/static/monaco/min/vs/
-	rsync -u ./node_modules/monaco-editor/min/vs/editor/editor.main.js ./public/static/monaco/min/vs/editor/
-	rsync -u ./node_modules/monaco-editor/min/vs/editor/editor.main.css ./public/static/monaco/min/vs/editor/
-	rsync -u ./node_modules/monaco-editor/min/vs/base/worker/workerMain.js ./public/static/monaco/min/vs/base/worker/
-	rsync -u ./node_modules/monaco-editor/min/vs/editor/editor.main.css ./public/static/monaco/min/vs/editor/
-	rsync -u ./node_modules/monaco-editor/min/vs/base/browser/ui/codicons/codicon/codicon.ttf ./public/static/monaco/min/vs/base/browser/ui/codicons/codicon/
-	# nls no longer needed somehow?
-	#rsync -u ./node_modules/monaco-editor/min/vs/editor/editor.main.nls.js public/static/monaco/min/vs/editor
-	#rsync -u ./node_modules/monaco-editor/min/vs/base/common/worker/simpleWorker.nls.js ./public/static/monaco/min/vs/base/common/worker/
-
-
-
 .PHONY: build-linux
 build-linux:
 	GOOS=linux GOARCH=amd64 make bundle
@@ -146,7 +129,6 @@ bundle:
 	mkdir -p ./build/bundle
 	go build -o ./build/bundle/contented cmd/app/main.go
 	go build -o ./build/bundle/contented-tools cmd/scripts/main.go
-	make monaco-copy
 	make typescript
 	rsync -urv ./public build/bundle
 	tar -cvzf contented.build.tar.gz build/*

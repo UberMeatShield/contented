@@ -1,6 +1,6 @@
 # Contented
 
-Contented is a local media browser and video-encoding app. Point it at a directory tree, and it treats subdirectories as **containers** and files as **contents** (images, video, text, PDF). A Gin server exposes a JSON API and serves an Angular 19 single-page UI so you can browse, search, tag, preview, download, and queue background work.
+Contented is a local media browser and video-encoding app. Point it at a directory tree, and it treats subdirectories as **containers** and files as **contents** (images, video, text, PDF). A Gin server exposes a JSON API and serves an Angular 22 single-page UI so you can browse, search, tag, preview, download, and queue background work.
 
 The current focus is web-oriented video work:
 
@@ -17,7 +17,7 @@ See [docs/architecture.md](docs/architecture.md) for packages, managers, API gro
 ## Requirements
 
 - Go (this module currently declares `1.27`)
-- Node.js and Yarn
+- Node.js (version in `.nvmrc`) and Yarn
 - ffmpeg on `PATH` (previews, screens, encoding, duplicate checks)
 - Optional: Docker, for Postgres
 - A content directory with fixture or real media
@@ -35,7 +35,7 @@ Copy or edit `.env`. The important settings:
 | `GO_ENV` | Selects the database name `content_<env>` when `DB_NAME` is unset. |
 | `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `DB_NAME` | Postgres connection. |
 | `STATIC_RESOURCE_PATH` | Angular build output. Default `./public/build`. |
-| `STATIC_LIBRARY_PATH` | Monaco and other static libraries. Default `./public/static`. |
+| `STATIC_LIBRARY_PATH` | Extra static files served from `/public/static`. Default `./public/static`. |
 | `READ_ONLY` | When `true`, create/update/delete APIs return 501. |
 | `START_QUEUE_WORKERS` | Start the in-process task workers. Tests set this to `false`. |
 | `ADDR` | Optional bind address. `0.0.0.0` listens on all interfaces, port 8080. |
@@ -78,7 +78,6 @@ make find-dupes     # write likely duplicate encoded files
 
 ```bash
 make install        # go mod download && yarn install
-make monaco-copy    # copy the Monaco editor assets used by tagging
 make typescript     # production Angular build into public/build
 make dev            # run the Gin server
 ```
@@ -97,6 +96,7 @@ Angular tests and lint:
 ```bash
 make ngtest
 make lint
+make ui-check       # browser checks, needs Google Chrome, make typescript and a running make dev
 ```
 
 Frontend tests use AnalogJS + Vitest (`yarn run ng test`). There is no Gulp pipeline.
@@ -108,7 +108,7 @@ docker build -f Dockerfile -t contented .
 docker compose up -d
 ```
 
-Compose mounts `./mocks/content` at `/content` and starts Postgres. The image builds the Angular app, copies Monaco assets, and installs ffmpeg in the runtime image.
+Compose mounts `./mocks/content` at `/content` and starts Postgres. The image builds the Angular app and installs ffmpeg in the runtime image.
 
 ## Tests
 
@@ -143,6 +143,6 @@ These work in the browse UI when focus is not in an input:
 
 The current follow-up plan is in [docs/planning/contented-follow-up.md](docs/planning/contented-follow-up.md).
 
-The UI is Angular 19 with NgModules and RxJS Observables. A later Angular upgrade can stay on Observables for HTTP, search debounce, and router/form streams; signals are optional.
+The UI is Angular 22 with NgModules and RxJS Observables. HTTP, search debounce, and router/form streams use Observables; signals are optional.
 
 Known leftovers that are documented rather than rewritten here: the manager is constructed per request, the task queue is in-process and is lost on restart, and some Ansible/Vagrant files still mention Buffalo.

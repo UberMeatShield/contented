@@ -1,62 +1,68 @@
 <div class="video-preview-cmp">
-  <div class="video-results" *ngIf="content">
-    <mat-card id="view_content_{{content.id}}" class="video-view-card primary-card">
-      <mat-card-header>
-        <mat-card-title class="video-details">
-          <a mat-raised-button href="/api/view/{{content.id}}" title="View fullscreen in a new tab" target="window">
-            <mat-icon>tab</mat-icon>
-            New Tab
-          </a>
-          <a mat-raised-button href="/api/download/{{content.id}}" title="Download">
-            {{content.size | byteFormatter: 0}}
-            <mat-icon>download</mat-icon>
-          </a>
-          <span class="video-title">{{content.src}}</span>
-          <span class="video-encoding">Encoding: {{content.encoding}}</span>
-          <span class="video-duration">Duration: {{content.videoInfo?.format?.durationSeconds || 0 | durationFormat: 's':'hhmmss'}}</span>
-          <span class="video-resolution">Resolution: {{content.videoInfo?.getResolution()}}</span>
-        </mat-card-title>
-        <mat-card-subtitle *ngIf="content.description">{{content.description}}</mat-card-subtitle>
-      </mat-card-header>
-
-      <mat-card-content [class.current-content]="selected">
-        <div class="video-view">
-          <div class="preview-content video-result preview-is{{content.shouldUseTypedPreview()}}"
-            [class.video-overlay]="content.content_type.match('video')"
-            [class.content-duplicate]="content.duplicate"
-            [style.width]="previewWidth + 'px'"
-            [style.height]="previewHeight + 'px'"
-            (click)="imgClicked(content)"
-            title="{{content.duplicate ? 'Marked as a duplicate.' : 'Click to play the video (ESC to hide)'}}">
-            <!-- TODO: no preview video should use a differnt icon (content|video browser)-->
-            <img class="preview-img" [src]="content.previewUrl" />
-            <span class="preview-type" title="No preview">
-              <mat-icon>{{content.shouldUseTypedPreview()}}</mat-icon>
-              {{content.src}}
-            </span>
-            {{content.content_type}}
+  @if (content) {
+    <div class="video-results">
+      <mat-card id="view_content_{{ content.id }}" class="video-view-card primary-card">
+        <mat-card-header>
+          <mat-card-title class="video-details">
+            <a mat-raised-button href="/api/view/{{ content.id }}" title="View fullscreen in a new tab" target="window">
+              <mat-icon>tab</mat-icon>
+              New Tab
+            </a>
+            <a mat-raised-button href="/api/download/{{ content.id }}" title="Download">
+              {{ content.size | byteFormatter: 0 }}
+              <mat-icon>download</mat-icon>
+            </a>
+            <span class="video-title">{{ content.src }}</span>
+            <span class="video-encoding">Encoding: {{ content.encoding }}</span>
+            <span class="video-duration"
+              >Duration: {{ content.videoInfo?.format?.durationSeconds || 0 | durationFormat: 's' : 'hhmmss' }}</span
+            >
+            <span class="video-resolution">Resolution: {{ content.videoInfo?.getResolution() }}</span>
+          </mat-card-title>
+          @if (content.description) {
+            <mat-card-subtitle>{{ content.description }}</mat-card-subtitle>
+          }
+        </mat-card-header>
+        <mat-card-content [class.current-content]="selected">
+          <div class="video-view">
+            <div
+              class="preview-content video-result preview-is{{ content.shouldUseTypedPreview() }}"
+              [class.video-overlay]="content.content_type.match('video')"
+              [class.content-duplicate]="content.duplicate"
+              [style.width]="previewWidth + 'px'"
+              [style.height]="previewHeight + 'px'"
+              (click)="imgClicked(content)"
+              title="{{ content.duplicate ? 'Marked as a duplicate.' : 'Click to play the video (ESC to hide)' }}">
+              <!-- TODO: no preview video should use a differnt icon (content|video browser)-->
+              <img class="preview-img" [src]="content.previewUrl" />
+              <span class="preview-type" title="No preview">
+                <mat-icon>{{ content.shouldUseTypedPreview() }}</mat-icon>
+                {{ content.src }}
+              </span>
+              {{ content.content_type }}
+            </div>
+            @if (allowScreens) {
+              <div class="video-view-screens">
+                <screens-cmp
+                  [contentId]="content.id"
+                  [screens]="content.screens"
+                  [containerWidth]="screenWidth"
+                  [containerHeight]="2 * previewHeight"
+                  (screenClick)="screenEvt($event)"
+                  (screensLoaded)="screensLoaded($event)"></screens-cmp>
+              </div>
+            }
           </div>
-
-          <div class="video-view-screens" *ngIf="allowScreens">
-            <screens-cmp 
-              [contentId]="content.id"
-              [screens]="content.screens"
-              [containerWidth]="screenWidth"
-              [containerHeight]="2 * previewHeight"
-              (screenClick)="screenEvt($event)"
-              (screensLoaded)="screensLoaded($event)"
-            ></screens-cmp>
-          </div>
-        </div>
-
-      <!-- We already show screens and normally there is a top level viewer-->
-      <contented-view *ngIf="inlineView"
-        [forceHeight]="600"
-        [visible]="false"
-        [showScreens]="false" 
-        [restrictContentId]="content.id"
-      ></contented-view>
-      </mat-card-content>
-    </mat-card>
-  </div>
+          <!-- We already show screens and normally there is a top level viewer-->
+          @if (inlineView) {
+            <contented-view
+              [forceHeight]="600"
+              [visible]="false"
+              [showScreens]="false"
+              [restrictContentId]="content.id"></contented-view>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+  }
 </div>

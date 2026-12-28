@@ -1,4 +1,12 @@
-import { OnInit, Component, Input, HostListener, ViewChild, EventEmitter } from '@angular/core';
+import {
+  OnInit,
+  Component,
+  Input,
+  HostListener,
+  ViewChild,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ContentedService } from './contented_service';
 import { Container, getFavorites } from './container';
 import { GlobalNavEvents, NavEventMessage } from './nav_events';
@@ -13,6 +21,7 @@ import _ from 'lodash';
 @Component({
   selector: 'contented-nav',
   templateUrl: 'contented_nav.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContentedNavCmp implements OnInit {

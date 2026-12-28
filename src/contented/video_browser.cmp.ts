@@ -1,7 +1,7 @@
 import { Subscription } from 'rxjs';
 import { finalize, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
-import { OnInit, OnDestroy, Component, ViewChild, Input } from '@angular/core';
+import { OnInit, OnDestroy, Component, ViewChild, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ContentedService, ContentSearchSchema, PageResponse } from './contented_service';
 import { Content, Tag, VSCodeChange } from './content';
 import { Container } from './container';
@@ -19,6 +19,7 @@ const MAX_VISIBLE = 50;
 @Component({
   selector: 'video-browser-cmp',
   templateUrl: './video_browser.ng.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class VideoBrowserCmp implements OnInit, OnDestroy {
