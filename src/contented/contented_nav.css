@@ -93,11 +93,33 @@ kbd {
 
 @media (max-width: 620px) {
   .contented-nav-cmp {
+    position: relative;
     gap: 4px;
   }
 
+  .nav-spacer,
   .nav-title {
     display: none;
+  }
+
+  .nav-brand {
+    gap: 5px;
+    font-size: 0.9375rem;
+  }
+
+  .nav-links a {
+    padding-inline: 6px;
+  }
+
+  .contented-nav-cmp > button {
+    --mdc-icon-button-state-layer-size: 36px;
+    --mat-icon-button-touch-target-size: 36px;
+  }
+
+  .contented-nav-cmp > mat-progress-spinner {
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block-end: 2px;
   }
 
   .container-search-form {

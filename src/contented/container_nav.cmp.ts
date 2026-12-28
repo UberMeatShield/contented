@@ -13,6 +13,7 @@ import * as _ from 'lodash';
 @Component({
   selector: 'container-nav',
   templateUrl: 'container_nav.ng.html',
+  styleUrl: './container_nav.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -26,6 +27,7 @@ export class ContainerNavCmp implements OnInit, OnDestroy {
   // current view Item should be something you trigger per directory (move view ?)
   public currentContent: Content | undefined;
   public ContainerLoadStates = LoadStates;
+  readonly Math = Math;
 
   // idx and current view item might be better as a top level nav / hover should be allowed?
   @Input() active: boolean = false; // Is our container active
@@ -66,11 +68,12 @@ export class ContainerNavCmp implements OnInit, OnDestroy {
     // ensure we at least get our current content (should be correct given the rowIdx)
     if (this.cnt) {
       this.currentContent = this.cnt.getContent();
+      this.idxControl.setValue(this.cnt.rowIdx, { emitEvent: false });
     }
 
     this.navForm.get('idxControl')?.valueChanges.subscribe({
       next: idx => {
-        if (idx != this.cnt.rowIdx) {
+        if (Number.isInteger(idx) && idx >= 0 && idx < this.cnt.count && idx !== this.cnt.rowIdx) {
           let content = this.cnt.getContent(idx);
           if (content) {
             this.cnt.rowIdx = idx; // TODO: do this in the nav event?

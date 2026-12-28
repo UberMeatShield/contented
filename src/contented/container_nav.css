@@ -1,0 +1,83 @@
+.collection-header,
+.collection-info,
+.container-bar,
+.collection-controls {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+
+.collection-header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 2px 2px 6px;
+}
+
+.collection-info {
+  flex: 1 1 16rem;
+}
+
+.collection-title {
+  min-width: 0;
+}
+
+.collection-thumbnail {
+  flex: none;
+  width: 52px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #101623;
+}
+
+.cnt-name,
+.current-item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cnt-name {
+  margin: 0;
+  font-size: 0.975rem;
+  line-height: 1.3;
+}
+
+.current-item,
+.collection-meta {
+  display: block;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.collection-meta {
+  color: var(--sys-on-surface-variant, #455065);
+}
+
+.current-item {
+  color: var(--sys-primary, #2257aa);
+}
+
+.container-bar {
+  flex-wrap: wrap;
+  margin: 0;
+  border: 0;
+}
+
+.collection-controls {
+  gap: 2px;
+}
+
+.collection-controls button {
+  --mdc-icon-button-state-layer-size: 40px;
+  --mat-icon-button-touch-target-size: 40px;
+}
+
+.cnt-row-idx {
+  width: 4.25rem;
+}
+
+mat-progress-bar {
+  margin-bottom: 4px;
+}

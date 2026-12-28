@@ -1,74 +1,55 @@
-import { fakeAsync, getTestBed, tick, ComponentFixture, TestBed, waitForAsync, flush } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { HttpParams } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
-import { Location } from '@angular/common';
-import { DebugElement, NgZone } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 
 import { SearchCmp } from '../contented/search.cmp';
 import { ContentedService } from '../contented/contented_service';
 import { ContentedModule } from '../contented/contented_module';
-import { Container } from '../contented/container';
 import { ApiDef } from '../contented/api_def';
 
-import _ from 'lodash';
-import $ from 'jquery';
 import { MockData } from '../test/mock/mock_data';
 import { RouterTestingHarness } from '@angular/router/testing';
-import {
-  Content,
-  ContentSchema,
-  Tag,
-  VideoCodecInfo,
-  VideoCodecInfoSchema,
-  VideoFormatSchema,
-  VideoStreamSchema,
-} from './content';
+import { Content, VideoCodecInfoSchema } from './content';
 
 describe('TestingSearchCmp', () => {
-  let fixture: ComponentFixture<SearchCmp>;
-  let service: ContentedService;
-  let comp: SearchCmp;
-  let router: Router;
-
   let httpMock: HttpTestingController;
-  let loc: Location;
   let harness: RouterTestingHarness;
+  const search = (params = '') => harness.navigateByUrl('/ui/search' + params, SearchCmp);
+  const request = () => httpMock.expectOne(req => req.url === ApiDef.contented.searchContents);
 
-  beforeEach(waitForAsync(async () => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [FormsModule, ContentedModule, HttpClientTestingModule, NoopAnimationsModule],
-      providers: [provideRouter([{ path: 'ui/search/', component: SearchCmp }]), ContentedService],
+      providers: [provideRouter([{ path: 'ui/search', component: SearchCmp }]), ContentedService],
       teardown: { destroyAfterEach: true },
     }).compileComponents();
 
     harness = await RouterTestingHarness.create();
 
-    service = TestBed.inject(ContentedService);
     httpMock = TestBed.inject(HttpTestingController);
-    loc = TestBed.inject(Location);
-    router = TestBed.inject(Router);
-    router.initialNavigation();
-  }));
+  });
 
   afterEach(() => {
     httpMock.verify();
   });
 
-  it('Should create a search component', waitForAsync(async () => {
-    comp = await harness.navigateByUrl('/ui/search/?searchText=Cthulhu', SearchCmp);
+  it('loads a shareable name search on entry', async () => {
+    const comp = await search('?searchText=Cthulhu&page=2&size=24');
+    const req = request();
+    expect(req.request.params.get('search')).toBe('Cthulhu');
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('per_page')).toBe('24');
+    req.flush(MockData.getSearch());
     harness.detectChanges();
-    let de: DebugElement = harness.fixture.debugElement.query(By.css('.search-cmp'));
-    let el: HTMLElement = de.nativeElement;
-
-    expect(comp).withContext('We should have the Contented comp').toBeDefined();
-    expect(el).withContext('We should have a top level element').toBeDefined();
-  }));
+    expect(comp.query.value).toBe('Cthulhu');
+    expect(comp.loading).toBe(false);
+    expect(harness.fixture.debugElement.query(By.css('.search-results button'))).toBeTruthy();
+  });
 
   it('Should be able to create content for all search results without error', () => {
     let sr = MockData.getSearch();
@@ -76,31 +57,47 @@ describe('TestingSearchCmp', () => {
     const first = sr.results[0];
     expect(first.content_type).toBe('video/mp4');
     const meta = JSON.parse(first.meta);
-    const probe = VideoCodecInfoSchema.parse(meta);
-    //expect(stream.success).toBe(true);
+    expect(() => VideoCodecInfoSchema.parse(meta)).not.toThrow();
 
     for (const r of sr.results) {
-      const content = new Content(r);
+      expect(() => new Content(r)).not.toThrow();
     }
   });
 
-  it('It can setup all eventing without exploding', waitForAsync(async () => {
-    comp = await harness.navigateByUrl('/ui/search/?searchText=Cthulhu', SearchCmp);
-    harness.detectChanges();
-    expect(comp.searchText).withContext('It should default via route params').toBe('Cthulhu');
+  it('preserves tag filters while paging and cancels superseded requests', async () => {
+    const comp = await search('?mode=tags&searchText=comedy,%20film,%20comedy');
+    httpMock.expectOne(req => req.url === ApiDef.contented.tags).flush({ results: [], total: 0 });
+    const first = request();
+    expect(first.request.params.get('tags')).toBe('comedy,film');
+    expect(first.request.params.has('search')).toBe(false);
+    first.flush(MockData.getSearch());
+    const results = comp.content;
 
-    comp.search(comp.searchText, 1, 50, undefined);
-    let sr = MockData.getSearch();
-    expect(sr.results.length).withContext('We need some search results.').toBeGreaterThan(0);
+    await comp.navigate(2);
+    const second = request();
+    expect(second.request.params.get('page')).toBe('2');
+    expect(second.request.params.get('tags')).toBe('comedy,film');
+    expect(comp.content).toBe(results);
+    await search('?searchText=another');
+    expect(second.cancelled).toBe(true);
+    request().flush({ results: [], total: 0 });
+    expect(comp.content).toEqual([]);
+    expect(comp.page).toBe(1);
+  });
 
-    const reqs = httpMock.match(req => req.url === ApiDef.contented.searchContents);
-    expect(reqs.length).toBe(1);
-    reqs.forEach(req => req.flush(sr));
-    harness.detectChanges();
-
-    expect(comp.loading).toBe(false);
-    harness.detectChanges();
-    expect(comp.content.length).withContext('It should have results').toEqual(sr.results.length);
-    expect(comp.loading).toBe(false);
-  }));
+  it('keeps existing results on failure and can retry the same route', async () => {
+    const comp = await search();
+    request().flush(MockData.getSearch());
+    const results = comp.content;
+    await search('?page=2');
+    request().flush({ error: 'Unavailable' }, { status: 503, statusText: 'Unavailable' });
+    await harness.fixture.whenStable();
+    expect(comp.failed).toBe(true);
+    expect(comp.content).toBe(results);
+    comp.retry();
+    const retry = request();
+    expect(retry.request.params.get('page')).toBe('2');
+    retry.flush({ results: [], total: 0 });
+    expect(comp.failed).toBe(false);
+  });
 });

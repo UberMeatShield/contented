@@ -15,13 +15,11 @@
     </mat-menu>
 
     @if (container) {
-      <div class="cnt-contents" [style.min-height]="previewHeight + 'px'" [style.min-width]="previewWidth + 'px'">
-        @for (content of container.contents || []; track content) {
+      <div class="cnt-contents media-grid">
+        @for (content of container.contents || []; track content.id) {
           <preview-content-cmp
             [content]="content"
-            [previewWidth]="previewWidth"
-            [previewHeight]="previewHeight"
-            (click)="clickContent(content)"
+            (clickEvt)="clickContent(content)"
             (contextmenu)="onContextMenu($event, content)"></preview-content-cmp>
         }
       </div>

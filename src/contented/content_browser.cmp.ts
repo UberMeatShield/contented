@@ -14,6 +14,15 @@ import _ from 'lodash';
 @Component({
   selector: 'content-browser',
   templateUrl: 'content_browser.ng.html',
+  styles: `
+    .browse-collections {
+      display: grid;
+      gap: 8px;
+    }
+    .contented-cnt {
+      padding: 6px;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

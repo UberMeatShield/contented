@@ -183,8 +183,6 @@ const HIGHLIGHTED = `(() => {
     words: spans.map(s => s.textContent) };
 })()`;
 const SUGGESTIONS = `[...document.querySelectorAll('.suggest-widget.visible .monaco-list-row .label-name')].map(e => e.textContent).join()`;
-const PLACEHOLDER = `[...document.querySelectorAll('.monaco-editor .contentWidgets *')]
-  .some(e => e.textContent === 'Search by tag or full string' && e.getBoundingClientRect().width > 0)`;
 
 async function checkEditor(page, ids) {
   await page.goto(`/admin_ui/editor_content/${ids.image}`);
@@ -243,22 +241,49 @@ async function checkEditor(page, ids) {
 
 async function checkSearch(page) {
   await page.goto('/ui/search');
-  check('search placeholder shows', await page.waitFor(PLACEHOLDER));
-  await sleep(1000);
-  await page.click('tags-cmp .monaco-editor .view-lines');
-  await page.waitFor(FOCUSED);
+  const search = '.search-cmp input[type=search]';
+  const tile = '.search-results .preview-content';
+  check('search opens with media tiles and without Monaco', (await page.waitFor(`!!document.querySelector('${tile}')`)) &&
+    !page.requests.some(url => url.includes('monaco')));
+  const firstTile = await page.eval(`document.querySelector('${tile} .tile-label')?.textContent.trim()`);
+  await page.eval(`document.querySelector('${tile}')?.focus()`);
+  await page.key('Enter', 13, { text: '\r' });
+  check('search tile opens a dialog with the selected filename',
+    await page.waitFor(`document.querySelector('[role=dialog] h2')?.textContent.trim() === ${JSON.stringify(firstTile)}`));
+  await page.key('Escape', 27);
+  check('search dialog returns focus to its tile', await page.waitFor(`document.activeElement?.matches('${tile}')`));
+  await page.waitFor('!document.querySelector(".cdk-overlay-backdrop")');
+  await page.click(search);
+  check('search field takes focus', await page.waitFor(`document.activeElement?.matches('${search}')`));
   page.requests.length = 0;
   await page.type('large aws ');
-  check('search placeholder goes away on typing', !(await page.waitFor(PLACEHOLDER, v => !v, 2000)));
-  await sleep(1200);
+  await page.waitFor(`new URLSearchParams(location.search).get('searchText') === 'large aws ' &&
+    document.querySelector('.search-results')?.getAttribute('aria-busy') === 'false'`);
   const searches = page.requests.filter(u => u.includes('/api/search')).map(u => new URL(u).searchParams.get('search'));
   check('fast typing sends one search with the full text', searches.length === 1 && searches[0].trim() === 'large aws', searches);
   await page.shot('search');
   check('no errors in the search page', page.errors.length === 0, page.errors);
 
   await page.goto('/ui/search?searchText=large');
-  const text = await page.waitFor(TEXT, v => v === 'large');
+  const text = await page.waitFor(`document.querySelector('${search}')?.value`, v => v === 'large');
   check('search text from the URL is shown', text === 'large', text);
+
+  await page.goto('/ui/search?mode=tags&searchText=Angular,Python&page=2&size=24');
+  const tags = await page.waitFor(`document.querySelector('${search}')?.value`, v => v === 'Angular,Python');
+  const tagRequest = page.requests.find(url => url.includes('/api/search') && new URL(url).searchParams.has('tags'));
+  const params = tagRequest && new URL(tagRequest).searchParams;
+  check('tag and page parameters survive a direct link',
+    tags === 'Angular,Python' && params?.get('tags') === tags && params.get('page') === '2' && params.get('per_page') === '24');
+
+  const next = '.search-bottom-paginator .mat-mdc-paginator-navigation-next';
+  await page.goto('/ui/search?size=24');
+  if (await page.waitFor(`!!document.querySelector('${next}:enabled')`, Boolean, 2000)) {
+    await page.click(next);
+    check('bottom pager changes the URL and returns focus to results',
+      await page.waitFor(`new URLSearchParams(location.search).get('page') === '2' &&
+        new URLSearchParams(location.search).get('size') === '24' &&
+        document.activeElement?.matches('.search-heading h1')`));
+  }
 }
 
 async function checkReadOnlyText(page, ids) {
@@ -275,14 +300,14 @@ async function checkReadOnlyText(page, ids) {
 
 async function checkPages(page, ids) {
   const pages = {
-    splash: ['/ui/splash', '.splash-cmp mat-card'],
-    browse: [`/ui/browse/${ids.container}/0`, 'container-cmp img, contented-view img'],
+    splash: ['/ui/splash', '.splash-cmp .splash-links a'],
+    browse: ['/ui/browse/0/0', 'container-cmp img, contented-view img'],
     content: [`/ui/content/${ids.image}`, 'contented-view img'],
     video: ['/ui/video', 'video-preview-cmp'],
     'video edit': [`/admin_ui/editor_content/${ids.video}`, 'video-preview-cmp'],
-    containers: ['/admin_ui/containers', 'admin-containers mat-card, admin-containers-cmp mat-card, mat-card'],
+    containers: ['/admin_ui/containers', '.admin-cnt .collection-actions'],
     tasks: ['/admin_ui/tasks', 'task-request-cmp'],
-    'admin search': ['/admin_ui/search', 'preview-content-cmp, .monaco-editor'],
+    'admin search': ['/admin_ui/search', '.search-duplicates input'],
   };
   for (const [name, [path, selector]] of Object.entries(pages)) {
     await page.goto(path);
@@ -291,6 +316,42 @@ async function checkPages(page, ids) {
     check(`${name} page has no errors`, page.errors.length === 0, page.errors);
     await page.shot(name.replace(' ', '-'));
   }
+}
+
+async function checkCompactPages(page, ids) {
+  const tile = '.search-results .preview-content';
+  const visibleTiles = `(() => {
+    const tiles = [...document.querySelectorAll('${tile}')].map(el => el.getBoundingClientRect());
+    return tiles.filter(r => r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth).length;
+  })()`;
+  const noOverflow = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
+  await page.goto('/ui/search');
+  await page.waitFor(`!!document.querySelector('${tile}')`);
+  const desktop = await page.eval(visibleTiles);
+  check('desktop Search fits at least 12 complete tiles', desktop >= 12, desktop);
+  await page.shot('search-desktop');
+
+  await page.resize(390, 844);
+  for (const [name, path, selector] of [
+    ['Search', '/ui/search', tile],
+    ['Browse', '/ui/browse/0/0', '.cnt-contents .preview-content'],
+    ['Home', '/ui/splash', '.splash-links a'],
+    ['Media admin', '/admin_ui/search', '.search-duplicates input'],
+    ['Media editor', `/admin_ui/editor_content/${ids.video}`, 'video-preview-cmp'],
+    ['Collections admin', '/admin_ui/containers', '.collection-actions'],
+    ['Tasks admin', '/admin_ui/tasks', '.task-table'],
+  ]) {
+    await page.goto(path);
+    const ready = await page.waitFor(`!!document.querySelector('${selector}')`);
+    check(`${name} renders and fits a 390px viewport`, ready && (await page.eval(noOverflow)));
+    if (name === 'Search') {
+      const tiles = await page.eval(visibleTiles);
+      check('phone Search fits at least 9 complete tiles', tiles >= 9, tiles);
+      console.log(`Search tiles fully visible: ${desktop} desktop, ${tiles} phone`);
+    }
+    await page.shot(`${name.toLowerCase().replace(' ', '-')}-phone`);
+  }
+  await page.resize(1400, 1000);
 }
 
 async function checkFilmGallery(page) {
@@ -343,7 +404,6 @@ const ids = {
   image: byType('image/png'),
   video: byType('video/'),
   text: byType('text/'),
-  container: (await json('/api/containers')).results[0].id,
 };
 
 const chrome = await startChrome();
@@ -354,6 +414,7 @@ try {
   await checkSearch(page);
   await checkReadOnlyText(page, ids);
   await checkPages(page, ids);
+  await checkCompactPages(page, ids);
   await checkFilmGallery(page);
 } finally {
   await chrome.stop();

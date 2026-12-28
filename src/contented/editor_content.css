@@ -1,0 +1,19 @@
+h1 {
+  overflow-wrap: anywhere;
+}
+
+.library-panel {
+  margin-block: 6px;
+}
+
+.screens-form form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.screens-form mat-form-field {
+  flex: 1 1 11rem;
+  min-width: 0;
+}

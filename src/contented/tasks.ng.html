@@ -1,23 +1,14 @@
 <div class="tasks-cmp">
-    <contented-nav [noKeyPress]="true"></contented-nav>
-
-    <div>
-        Tasks from across the system, encoding, screens etc.
-
-        <ul>
-            <li>Add bar chart of task types</li>
-            <li>Add Graph with processing times per task (average)</li>
-        </ul>
-    </div>
-
-    <mat-card class="primary-card">
-        <mat-card-header>
-            <mat-card-title>
-                System Tasks
-            </mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-            <task-request-cmp></task-request-cmp>
-        </mat-card-content>
-    </mat-card>
+  <contented-nav [noKeyPress]="true"></contented-nav>
+  <main class="library-page">
+    <header class="library-heading">
+      <div>
+        <h1>Tasks</h1>
+        <p>Track preview generation, encoding, and other background jobs.</p>
+      </div>
+    </header>
+    <section class="library-panel" aria-label="System tasks">
+      <task-request-cmp></task-request-cmp>
+    </section>
+  </main>
 </div>

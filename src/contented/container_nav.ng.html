@@ -1,101 +1,90 @@
 <div class="container-nav-cmp" [class.current-content-cnt]="active">
   @if (cnt) {
-    <div>
-      <mat-progress-bar
-        [value]="cnt.count ? ((cnt.rowIdx + 1) * 100) / cnt.count : 1"
-        [color]="'primary'"
-        [bufferValue]="cnt.total || 0"
-        [mode]="cnt.count === cnt.total ? 'determinate' : 'buffer'"></mat-progress-bar>
-      <div class="container-bar primary">
-        <div class="container-preview-loc">
-          @if (cnt.previewUrl) {
-            <img class="container-preview-img" [src]="cnt.previewUrl" />
-          }
-        </div>
-        <div class="container-bar-info">
-          @if (!!navForm) {
-            <div class="container-bar-controls">
-              <button
-                type="button"
-                mat-icon-button
-                (click)="prevContainer()"
-                class="nav-cnt-previous"
-                title="Next Container">
-                <mat-icon>skip_previous</mat-icon>
-              </button>
-              <button
-                type="button"
-                mat-icon-button
-                (click)="prev()"
-                class="nav-content-previous"
-                title="Previous Content">
-                <mat-icon>navigate_before</mat-icon>
-              </button>
-              <form #navFormIndexing [formGroup]="navForm">
-                <mat-form-field floatLabel="auto">
-                  <input
-                    class="cnt-row-idx"
-                    matInput
-                    [formControl]="idxControl"
-                    name="rowIdx"
-                    type="number"
-                    min="0"
-                    max="{{ cnt.total }}" />
-                </mat-form-field>
-              </form>
-              <button type="button" mat-icon-button (click)="next()" class="nav-content-next" title="Next Content">
-                <mat-icon>navigate_next</mat-icon>
-              </button>
-              <button
-                type="button"
-                mat-icon-button
-                (click)="nextContainer()"
-                class="nav-cnt-next"
-                title="Next Container">
-                <mat-icon>skip_next</mat-icon>
-              </button>
-            </div>
-          }
-          <span class="bar-spacer">
-            Selected:
-            <a target="window" class="cnt-name" href="/api/containers/{{ cnt.id }}">{{ cnt.name }}</a>
-            @if (currentContent) {
-              <span>
-                /
-                <a target="window" class="current-item" href="{{ currentContent.fullUrl }}">
-                  {{ currentContent.src }}</a
-                >
-                <span class="content-size-info"> {{ currentContent.size | byteFormatter: 0 }}</span>
-                <span class="content-content-type"> {{ currentContent.content_type }}</span>
-              </span>
-            }
-          </span>
-          <!-- Event emit for the rowIdx for this component -->
-          @if (cnt && cnt.contents) {
-            <form class="container-meta-text bar-spacer">
-              Loaded: <span class="cnt-max-count">{{ cnt.contents.length }}</span
-              >/<span class="cnt-total">{{ cnt.total }}</span>
-              @if (cnt.contents.length && cnt.contents.length < cnt.total) {
-                <span>
-                  press (F) or:
-                  <button class="btn-full-load-ctn" (click)="fullLoadContainer(cnt)">
-                    Load ({{ cnt.total - cnt.count }}) Items
-                  </button>
-                </span>
-              }
-            </form>
-          }
-          <span class="bar-spacer"> {{ idx + 1 }} of {{ totalContainers }} Containers. </span>
-        </div>
-        <div class="bar-spacer">
-          @if (cnt.loadState === ContainerLoadStates.Loading) {
-            <mat-progress-spinner [diameter]="32" [mode]="'indeterminate'"> </mat-progress-spinner>
+    <div class="collection-header">
+      <div class="collection-info">
+        @if (cnt.previewUrl) {
+          <img class="collection-thumbnail" [src]="cnt.previewUrl" alt="" loading="lazy" decoding="async" />
+        }
+        <div class="collection-title">
+          <h2 class="cnt-name">{{ cnt.name || 'Untitled collection' }}</h2>
+          <div class="collection-meta">
+            Collection {{ idx + 1 }} of {{ totalContainers }} ·
+            <span class="cnt-max-count">{{ cnt.contents?.length || 0 }}</span
+            >/<span class="cnt-total">{{ cnt.total }}</span> loaded
+          </div>
+          @if (currentContent) {
+            <a
+              class="current-item"
+              [href]="currentContent.fullUrl"
+              target="_blank"
+              rel="noopener"
+              [title]="currentContent.src">
+              {{ currentContent.src }}
+            </a>
           }
         </div>
       </div>
-      <!-- End Container bar info -->
+      <div class="container-bar">
+        <div class="collection-controls" aria-label="Collection navigation" role="group">
+          <button
+            type="button"
+            mat-icon-button
+            (click)="prevContainer()"
+            class="nav-cnt-previous"
+            title="Previous collection"
+            aria-label="Previous collection">
+            <mat-icon>skip_previous</mat-icon>
+          </button>
+          <button
+            type="button"
+            mat-icon-button
+            (click)="prev()"
+            class="nav-content-previous"
+            title="Previous item"
+            aria-label="Previous item">
+            <mat-icon>navigate_before</mat-icon>
+          </button>
+          <input
+            class="cnt-row-idx library-field"
+            [formControl]="idxControl"
+            type="number"
+            min="0"
+            [max]="Math.max(0, cnt.count - 1)"
+            aria-label="Item index (starts at 0)"
+            title="Item index (starts at 0)" />
+          <button
+            type="button"
+            mat-icon-button
+            (click)="next()"
+            class="nav-content-next"
+            title="Next item"
+            aria-label="Next item">
+            <mat-icon>navigate_next</mat-icon>
+          </button>
+          <button
+            type="button"
+            mat-icon-button
+            (click)="nextContainer()"
+            class="nav-cnt-next"
+            title="Next collection"
+            aria-label="Next collection">
+            <mat-icon>skip_next</mat-icon>
+          </button>
+        </div>
+        @if (cnt.count > 0 && cnt.count < cnt.total) {
+          <button
+            type="button"
+            mat-stroked-button
+            class="btn-full-load-ctn"
+            [disabled]="cnt.loadState === ContainerLoadStates.Loading"
+            (click)="fullLoadContainer(cnt)">
+            Load {{ cnt.total - cnt.count }} more
+          </button>
+        }
+      </div>
     </div>
+    @if (cnt.loadState === ContainerLoadStates.Loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading collection media"></mat-progress-bar>
+    }
   }
-  <!-- End cnt -->
 </div>
-<!-- End Component -->

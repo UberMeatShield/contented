@@ -1,7 +1,7 @@
 <div class="search-cmp">
   <contented-nav [loading]="loading"></contented-nav>
 
-  <favorites-cmp></favorites-cmp>
+  <favorites-cmp [openItem]="openFavorite"></favorites-cmp>
   <div
     style="visibility: hidden; position: fixed"
     [style.left]="contextMenuPosition.x"
@@ -19,44 +19,108 @@
     </ng-template>
   </mat-menu>
 
-  @if (options) {
-    <form class="search-form" [formGroup]="options">
-      <div class="search-tags">
-        <tags-cmp [tags]="tags" [editorValue]="searchText" (tagsChanged)="changeSearch($event)"></tags-cmp>
+  <main class="library-page">
+    <header class="library-heading search-heading">
+      <div>
+        <h1 #searchTitle tabindex="-1">{{ showToggleDuplicate ? 'Media search' : 'Search' }}</h1>
+        <p>Find media by name or tag.</p>
       </div>
-      <div class="form-group search-type-selector">
-        <mat-radio-group [formControl]="searchType" aria-label="Select to modify the search type" class="center-align">
-          <mat-radio-button value="text">By Text</mat-radio-button>
-          <mat-radio-button value="tags">By Tags</mat-radio-button>
-        </mat-radio-group>
-        @if (showToggleDuplicate) {
-          <div>
-            <input id="duplicateFilterState" type="checkbox" formControlName="duplicateFilterState" />
-            <label for="duplicateFilterState">
-              Show Duplicates{{ duplicateFilterState.value ? ' (On)' : ' (Off)' }}
-            </label>
-          </div>
+      <div class="search-controls" role="search">
+        <label class="library-field search-query">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input
+            type="search"
+            [formControl]="query"
+            [attr.aria-label]="searchType.value === 'tags' ? 'Search by tags' : 'Search by name'"
+            [attr.aria-describedby]="searchType.value === 'tags' ? 'search-tag-hint' : null"
+            [placeholder]="searchType.value === 'tags' ? 'Animation, comedy…' : 'Search media…'"
+            (keydown.enter)="navigate()"
+            autocomplete="off" />
+        </label>
+        <select class="library-field" [formControl]="searchType" aria-label="Search mode">
+          <option value="text">By name</option>
+          <option value="tags">By tags</option>
+        </select>
+      </div>
+    </header>
+    @if (searchType.value === 'tags') {
+      <div class="search-summary">
+        <p class="search-hint" id="search-tag-hint">Separate tags with commas. Results can match any tag.</p>
+        @if (tags.length) {
+          <select
+            #tagPicker
+            class="library-field search-tag-picker"
+            aria-label="Add a tag"
+            (change)="addTag(tagPicker.value); tagPicker.value = ''">
+            <option value="">Add a tag…</option>
+            @for (tag of tags; track tag.id) {
+              <option [value]="tag.id">{{ tag.id }}</option>
+            }
+          </select>
         }
       </div>
-      <div class="search-paginator">
-        <mat-paginator [length]="total" [pageSize]="pageSize" (page)="pageEvt($event)"></mat-paginator>
+    }
+
+    <div class="search-toolbar">
+      <div class="search-summary">
+        <span role="status">
+          @if (loading) {
+            Searching…
+          } @else if (!failed) {
+            {{ total | number }} {{ total === 1 ? 'result' : 'results' }}
+          }
+        </span>
+        @if (showToggleDuplicate) {
+          <label class="search-duplicates">
+            <input type="checkbox" [formControl]="duplicateFilterState" />
+            Duplicates only
+          </label>
+        }
       </div>
-    </form>
-  }
-  @if (loading) {
-    <mat-progress-spinner [diameter]="32" [mode]="'indeterminate'"> </mat-progress-spinner>
-  }
-  @if (!!content) {
-    <div class="search-results">
-      @for (content of getVisibleSet(); track content) {
+      <mat-paginator
+        class="library-paginator"
+        aria-label="Search results pages"
+        [length]="total"
+        [pageIndex]="page - 1"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="pageSizes"
+        [disabled]="loading || failed"
+        (page)="pageEvt($event)"></mat-paginator>
+    </div>
+
+    @if (failed) {
+      <div class="library-message" role="alert">
+        Couldn’t load results. {{ content.length ? 'Showing previous results.' : '' }}
+        <button mat-button type="button" (click)="retry()">Try again</button>
+      </div>
+    } @else if (!loading && !content.length) {
+      <p class="library-message">
+        {{ page > 1 ? 'No media on this page.' : 'No media matches these filters.' }}
+        @if (page > 1) {
+          <button mat-button type="button" (click)="navigate()">Back to first page</button>
+        }
+      </p>
+    }
+    <div class="media-grid search-results" [attr.aria-busy]="loading">
+      @for (item of content; track item.id) {
         <preview-content-cmp
           class="search-result"
-          [content]="content"
-          [previewWidth]="previewWidth"
-          [previewHeight]="previewHeight"
-          (click)="contentClicked(content)"
-          (contextmenu)="onContextMenu($event, content)"></preview-content-cmp>
+          [content]="item"
+          (clickEvt)="contentClicked(item)"
+          (contextmenu)="onContextMenu($event, item)"></preview-content-cmp>
       }
     </div>
-  }
+    @if (content.length > 12 && total > pageSize) {
+      <mat-paginator
+        class="library-paginator search-bottom-paginator"
+        aria-label="Search results pages, bottom"
+        [length]="total"
+        [pageIndex]="page - 1"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="pageSizes"
+        [hidePageSize]="true"
+        [disabled]="loading || failed"
+        (page)="pageEvt($event); searchTitle.focus()"></mat-paginator>
+    }
+  </main>
 </div>

@@ -1,0 +1,43 @@
+.splash-intro {
+  padding: clamp(14px, 3vw, 36px);
+  background: linear-gradient(
+    120deg,
+    var(--sys-primary-container, #e1ebff),
+    var(--sys-surface-container-lowest, white) 65%
+  );
+  overflow-wrap: anywhere;
+}
+
+.splash-kicker {
+  color: var(--sys-primary, #2257aa);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 5vw, 3rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.splash-intro p {
+  margin: 4px 0 8px;
+}
+
+.splash-links,
+.splash-featured {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.splash-links {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.splash-featured {
+  display: grid;
+}

@@ -8,11 +8,10 @@ import { Tag, VSCodeChange } from './content';
 import * as _ from 'lodash';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
-// TODO: When styling out the search add a hover and hover text to make it
-// more obvious when something can be clicked.
 @Component({
   selector: 'admin-container-cmp',
   templateUrl: './admin_containers.ng.html',
+  styleUrl: './admin_containers.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -48,7 +47,7 @@ export class AdminContainersCmp implements OnInit {
       // Do not change this.searchText it will re-assign the VS-Code editor in a
       // bad way and muck with the cursor.
       if (this.currentTextChange.value != evt.value) {
-        this.search(evt.value, this.page, this.pageSize, evt.tags);
+        this.search(evt.value, 1, this.pageSize, evt.tags);
       }
       this.currentTextChange = evt;
     }, 250);
@@ -57,7 +56,8 @@ export class AdminContainersCmp implements OnInit {
   }
 
   search(search: string, page: number, perPage: number, tags: Array<string> = []) {
-    console.log('SEARCH');
+    this.page = page;
+    this.pageSize = perPage;
     const query = ContainerSearchSchema.parse({
       search,
       page,
@@ -74,8 +74,8 @@ export class AdminContainersCmp implements OnInit {
       )
       .subscribe({
         next: res => {
-          console.log('Results should assign containers', res.results, 'total', res.total);
           this.containers = res.results;
+          this.total = res.total || 0;
         },
         error: err => {
           GlobalBroadcast.error('Failed to search containers', err);
@@ -84,10 +84,12 @@ export class AdminContainersCmp implements OnInit {
   }
 
   pageEvt(evt: PageEvent) {
-    console.log('Event', evt, this.currentTextChange.value);
-    let page = evt.pageIndex + 1; // Angular Material uses 0-based index, we use 1-based
-    let perPage = evt.pageSize;
-    this.search(this.currentTextChange.value, page, perPage, this.currentTextChange.tags);
+    this.search(
+      this.currentTextChange.value,
+      evt.pageSize === this.pageSize ? evt.pageIndex + 1 : 1,
+      evt.pageSize,
+      this.currentTextChange.tags
+    );
   }
 
   public resetForm(setupFilterEvents: boolean = false) {

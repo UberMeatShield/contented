@@ -13,20 +13,17 @@
     </ng-template>
   </mat-menu>
 
-  @if (container) {
-    <div class="cnt-contents" [style.min-height]="(previewHeight + 20) * 2 + 'px'">
-      @for (content of getVisibleSet(); track content) {
+  @if (container?.contents?.length) {
+    <div class="cnt-contents media-grid">
+      @for (content of getVisibleSet(); track content.id) {
         <preview-content-cmp
           [content]="content"
-          [previewWidth]="previewWidth"
-          [previewHeight]="previewHeight"
           [active]="active && content === container.getCurrentContent()"
-          (click)="clickContent(content)"
+          (clickEvt)="clickContent(content)"
           (contextmenu)="onContextMenu($event, content)"></preview-content-cmp>
       }
     </div>
-  }
-  @if (!container || !container.contents) {
-    <div class="cnt-empty">Empty Directory</div>
+  } @else {
+    <p class="cnt-empty library-message">No media loaded in this collection.</p>
   }
 </div>

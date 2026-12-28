@@ -81,7 +81,7 @@ describe('TestingContentBrowserCmp', () => {
     expect(dirs.length <= comp.allCnts.length).toBe(true, 'It should never have more data than we asked for.');
 
     harness.detectChanges();
-    let dirEls = $('.container-contents', el);
+    let dirEls = $('.contented-cnt', el);
     expect(dirEls.length).toBe(comp.maxVisible, 'We should have the elements rendered.');
     expect($('.current-content-cnt').length).toBe(1, 'We should only have 1 selected cnt');
   }));
@@ -130,12 +130,13 @@ describe('TestingContentBrowserCmp', () => {
     expect(imgs.length).withContext('A bunch of images should be visible').toBeGreaterThan(2);
     expect($('.content-full-view').length).withContext('It should not have a view').toBe(0);
 
-    let toClick = $(imgs[2]).trigger('click');
-    expect(toClick).toBeDefined();
+    const tile = imgs[2].closest('button');
+    expect(tile).toBeTruthy();
+    tile?.click();
     tick(100);
     harness.detectChanges();
 
-    let currLoc = $('img', $('.current-content'));
+    let currLoc = $('.preview-content[aria-current="true"] img');
     let fullView = $('.full-view-img');
     expect(currLoc.length).withContext('It should be selected still').toBe(1);
     expect(fullView.length).withContext('It should now have a view').toBe(1);
@@ -146,7 +147,7 @@ describe('TestingContentBrowserCmp', () => {
     harness.detectChanges();
   }));
 
-  it('Should have a progress bar once the data is loaded', () => {
+  it('shows collection counts and can load the rest of a partial collection', () => {
     // Kick off a load and use the http controller mocks to return our containers
     harness.detectChanges();
 
@@ -164,10 +165,9 @@ describe('TestingContentBrowserCmp', () => {
     expect(_.get(containers, '[0].name')).toBe($(dirs[0]).text(), 'It should have the dir id');
     expect(_.get(containers, '[1].name')).toBe($(dirs[1]).text(), 'It should have the dir name');
 
-    let progBars = $('mat-progress-bar');
-    expect(progBars.length).toBe(2, 'We should have two rendered bars');
-
-    expect($(progBars[0]).attr('mode')).toBe('buffer', 'First dir is not fully loaded');
+    const partial = $('.collection-meta').first();
+    expect(Number(partial.find('.cnt-max-count').text())).toBeLessThan(Number(partial.find('.cnt-total').text()));
+    expect($('.contented-cnt').first().find('.btn-full-load-ctn').length).toBe(1);
   });
 
   it('Pull in more contents in a dir', fakeAsync(() => {
@@ -288,7 +288,7 @@ describe('TestingContentBrowserCmp', () => {
 
     httpMock.expectOne(ApiDef.contented.download.replace('{mcID}', contentId)).flush('What');
     harness.detectChanges();
-    expect($('.preview-type').length).withContext('There should be a text editor').toEqual(1);
+    expect($('.preview-isarticle .tile-placeholder').length).withContext('Text media has a tile placeholder').toEqual(1);
     harness.detectChanges();
 
     httpMock.expectOne(r => r.url.includes(ApiDef.contented.tags)).flush(MockData.tags());

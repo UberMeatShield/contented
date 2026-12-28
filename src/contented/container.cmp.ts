@@ -6,7 +6,6 @@ import {
   EventEmitter,
   Input,
   Output,
-  HostListener,
   ViewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
@@ -17,7 +16,6 @@ import { Container } from './container';
 import { Content } from './content';
 import { GlobalNavEvents, NavTypes, NavEventMessage } from './nav_events';
 import * as _ from 'lodash';
-import { getWindowSizes } from './common';
 
 @Component({
   selector: 'container-cmp',
@@ -38,9 +36,6 @@ export class ContainerCmp implements OnInit, OnDestroy {
 
   @Output() clickedItem: EventEmitter<any> = new EventEmitter<any>();
 
-  // @Output clickEvt: EventEmitter<any>;
-  public previewWidth: number = 0;
-  public previewHeight: number = 0;
   public visibleSet: Array<Content> = []; // The currently visible set of items from in the container
   public sub: Subscription | undefined;
   public contextMenuPosition = { x: '0px', y: '0px' };
@@ -79,8 +74,6 @@ export class ContainerCmp implements OnInit, OnDestroy {
         }
       },
     });
-
-    this.calculateDimensions();
   }
 
   onContextMenu(event: MouseEvent, content: Content) {
@@ -101,8 +94,7 @@ export class ContainerCmp implements OnInit, OnDestroy {
       let el = document.getElementById(id);
 
       if (el) {
-        el.scrollIntoView(true);
-        window.scrollBy(0, -30);
+        el.scrollIntoView({ block: 'nearest' });
       }
     }, 20);
   }
@@ -173,21 +165,5 @@ export class ContainerCmp implements OnInit, OnDestroy {
 
     // Just here in case we want to override what happens on a click
     this.clickedItem.emit({ cnt: this.container, content: content });
-  }
-
-  // TODO: Being called abusively in the constructor rather than on page resize events
-  @HostListener('window:resize')
-  public calculateDimensions() {
-    // This should be based on the container not the window
-    // but unfortunately we call it before it is in the dom and visible
-    // so there is a load operation order issue to solve.  Maybe afterViewInit would work?
-    const { width, height } = getWindowSizes();
-
-    // 120 is right if the top nav is hidden, could calculate that it is out of view for the height of things
-    // when doing navigation. Potentially the sizing could be done in the container and the max with provided
-    // to the container (maxWidth, maxHeight)
-    const halfVisible = Math.ceil(this.maxRendered / 2);
-    this.previewWidth = Math.ceil(width / halfVisible - 12);
-    this.previewHeight = Math.ceil((height - 160) / 2);
   }
 }

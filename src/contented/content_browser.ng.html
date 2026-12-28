@@ -1,41 +1,34 @@
 <div class="content-browser-cmp">
   <contented-nav [containers]="allCnts" [loading]="loading"></contented-nav>
 
-  <!-- TODO: A more generic error handling setup -->
-  @if (emptyMessage) {
-    <div class="error no-content">{{ emptyMessage }}</div>
-  }
-
-  <!-- Favorites Container - A nav should be created and potentially this should be added into the contented-nav-->
-  <favorites-cmp></favorites-cmp>
-
-  <div>
-    <contented-view></contented-view>
-  </div>
-
-  <!-- Fix this to be better about how to get the currDir -->
-  @for (cnt of getVisibleContainers(); track cnt) {
-    <div class="contented-cnt" name="contents">
-      <!-- Probably break this out into a container Info Component -->
-      <div class="container-contents">
-        <mat-card>
-          <mat-card-subtitle>
-            <container-nav
-              [cnt]="cnt"
-              [active]="cnt === getCurrentContainer()"
-              [totalContainers]="allCnts.length || 0"
-              [rowIdx]="cnt.rowIdx"
-              [idx]="idx"></container-nav>
-          </mat-card-subtitle>
-          <mat-card-content>
-            <!-- TODO: Make this a better calculation since the width depends on a calculation on per row. -->
-            <container-cmp
-              [container]="cnt"
-              [active]="cnt === getCurrentContainer()"
-              [maxRendered]="perRow * 2"></container-cmp>
-          </mat-card-content>
-        </mat-card>
+  <main class="library-page">
+    <header class="library-heading">
+      <div>
+        <h1>Browse</h1>
+        <p>Explore collections and open any item to take a closer look.</p>
       </div>
+    </header>
+    @if (emptyMessage) {
+      <p class="library-message no-content">{{ emptyMessage }}</p>
+    }
+    <favorites-cmp></favorites-cmp>
+    <contented-view></contented-view>
+
+    <div class="browse-collections">
+      @for (cnt of getVisibleContainers(); track cnt.id) {
+        <section class="contented-cnt library-panel" name="contents">
+          <container-nav
+            [cnt]="cnt"
+            [active]="cnt === getCurrentContainer()"
+            [totalContainers]="allCnts.length"
+            [rowIdx]="cnt.rowIdx"
+            [idx]="$index + idx"></container-nav>
+          <container-cmp
+            [container]="cnt"
+            [active]="cnt === getCurrentContainer()"
+            [maxRendered]="perRow * 2"></container-cmp>
+        </section>
+      }
     </div>
-  }
+  </main>
 </div>
