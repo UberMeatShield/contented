@@ -184,7 +184,16 @@
     "aws:dynamodb describe-*",
     "sh",
     "bash",
-    "zsh"
+    "zsh",
+    "pkgutil",
+    // Only scratch files and folders that can be rebuilt. Any other rm still prompts.
+    "rm:/tmp/*",
+    "rm:-f /tmp/*",
+    "rm:-r /tmp/*",
+    "rm:-rf /tmp/*",
+    "rm:-rf node_modules",
+    "rm:-rf .angular/cache",
+    "rm:-rf node_modules .angular/cache"
   ],
   "autoRun": {
     "allow_instructions": [
