@@ -35,8 +35,8 @@ $content-theme: mat.define-theme((
     system-variables-prefix: sys,
   ),
   typography: (
-    plain-family: Roboto,
-    brand-family: Open Sans,
+    plain-family: system-ui,
+    brand-family: system-ui,
     bold-weight: 800,
     medium-weight: 400,
     regular-weight: 200,

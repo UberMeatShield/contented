@@ -3,6 +3,7 @@ package actions
 import (
 	"contented/pkg/config"
 	"fmt"
+	"html/template"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -23,10 +24,29 @@ func SetupStatic(r *gin.Engine) {
 	// Provide the ability to load static resources, this can be a little annoying as the serve
 	// path in tests needs to be configured as ../ and running in prod needs just ./
 	cfg := config.GetCfg()
+	r.SetFuncMap(template.FuncMap{"readOnly": readOnly})
 	r.LoadHTMLGlob(fmt.Sprintf("%s/*.html", cfg.StaticResourcePath))
 	r.StaticFS("/public/build", http.Dir(cfg.StaticResourcePath))
 	r.StaticFS("/public/css", http.Dir(cfg.StaticResourcePath))
 	r.StaticFS("/public/static", http.Dir(cfg.StaticLibraryPath))
+}
+
+// API reads must be side-effect free. Keep write protection at the route
+// boundary so new task handlers cannot bypass it by using a plain manager.
+func readOnlyAPI(c *gin.Context) {
+	switch c.Request.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+	default:
+		if config.GetCfg().ReadOnly {
+			c.AbortWithStatusJSON(http.StatusNotImplemented, gin.H{"error": "Contented is read-only"})
+		}
+	}
+}
+
+func editablePage(c *gin.Context) {
+	if config.GetCfg().ReadOnly {
+		c.AbortWithStatus(http.StatusNotFound)
+	}
 }
 
 func SetupRoutes(r *gin.Engine) {
@@ -42,73 +62,73 @@ func SetupRoutes(r *gin.Engine) {
 	r.GET("/ui/search", AngularIndex)
 	r.GET("/ui/video", AngularIndex)
 	r.GET("/ui/splash", AngularIndex)
-	r.GET("/admin_ui/editor_content/:id", AngularIndex)
-	r.GET("/admin_ui/tasks", AngularIndex)
-	r.GET("/admin_ui/containers", AngularIndex)
-	r.GET("/admin_ui/search", AngularIndex)
+	admin := r.Group("/admin_ui", editablePage)
+	admin.GET("/editor_content/:id", AngularIndex)
+	admin.GET("/tasks", AngularIndex)
+	admin.GET("/containers", AngularIndex)
+	admin.GET("/search", AngularIndex)
+
+	api := r.Group("/api", readOnlyAPI)
 
 	// Search endpoints
-	r.GET("/api/search/contents", SearchHandler)
-	r.GET("/api/search/containers", SearchContainersHandler)
+	api.GET("/search/contents", SearchHandler)
+	api.GET("/search/containers", SearchContainersHandler)
 
 	// Downloads and basic rendering of content
-	r.GET("/api/preview/:id", PreviewHandler)
-	r.GET("/api/view/:id", FullHandler)
-	r.GET("/api/download/:id", DownloadHandler)
-	r.GET("/api/splash", SplashHandler)
+	api.GET("/preview/:id", PreviewHandler)
+	api.GET("/view/:id", FullHandler)
+	api.GET("/download/:id", DownloadHandler)
+	api.GET("/splash", SplashHandler)
 
 	// CRUD
 	// Containers
-	r.GET("/api/containers", ContainersResourceList)
-	r.GET("/api/containers/:container_id", ContainersResourceShow)
-	r.GET("/api/containers/:container_id/contents", ContentsResourceList)
-	r.POST("/api/containers", ContainersResourceCreate)
-	r.PUT("/api/containers/:container_id", ContainersResourceUpdate)
-	r.DELETE("/api/containers/:container_id", ContainersResourceDestroy)
+	api.GET("/containers", ContainersResourceList)
+	api.GET("/containers/:container_id", ContainersResourceShow)
+	api.GET("/containers/:container_id/contents", ContentsResourceList)
+	api.POST("/containers", ContainersResourceCreate)
+	api.PUT("/containers/:container_id", ContainersResourceUpdate)
+	api.DELETE("/containers/:container_id", ContainersResourceDestroy)
 
 	// Content API
-	r.GET("/api/contents", ContentsResourceList)
-	r.GET("/api/contents/:content_id", ContentsResourceShow)
-	r.GET("/api/contents/:content_id/screens", ScreensResourceList)
-	//r.GET("/api/contents/:content_id/tags", TagsResourceList) Needs updates in the ListAllTagsContext
-	r.POST("/api/contents", ContentsResourceCreate)
-	r.PUT("/api/contents/:content_id", ContentsResourceUpdate)
-	r.DELETE("/api/contents/:content_id", ContentsResourceDestroy)
-	r.DELETE("/api/contents/:content_id/screens", ContentScreensDestroy)
+	api.GET("/contents", ContentsResourceList)
+	api.GET("/contents/:content_id", ContentsResourceShow)
+	api.GET("/contents/:content_id/screens", ScreensResourceList)
+	api.POST("/contents", ContentsResourceCreate)
+	api.PUT("/contents/:content_id", ContentsResourceUpdate)
+	api.DELETE("/contents/:content_id", ContentsResourceDestroy)
+	api.DELETE("/contents/:content_id/screens", ContentScreensDestroy)
 
 	// Screens
-	r.GET("/api/screens", ScreensResourceList)
-	r.GET("/api/screens/:screen_id", ScreensResourceShow)
-	r.POST("/api/screens", ScreensResourceCreate)
-	r.PUT("/api/screens/:screen_id", ScreensResourceUpdate)
-	r.DELETE("/api/screens/:screen_id", ScreensResourceDestroy)
+	api.GET("/screens", ScreensResourceList)
+	api.GET("/screens/:screen_id", ScreensResourceShow)
+	api.POST("/screens", ScreensResourceCreate)
+	api.PUT("/screens/:screen_id", ScreensResourceUpdate)
+	api.DELETE("/screens/:screen_id", ScreensResourceDestroy)
 
 	// Tags
-	r.GET("/api/tags", TagsResourceList)
-	r.GET("/api/tags/:tag_id", TagsResourceShow)
-	r.POST("/api/tags", TagsResourceCreate)
-	r.PUT("/api/tags/:tag_id", TagsResourceUpdate)
-	r.DELETE("/api/tags/:tag_id", TagsResourceDestroy)
+	api.GET("/tags", TagsResourceList)
+	api.GET("/tags/:tag_id", TagsResourceShow)
+	api.POST("/tags", TagsResourceCreate)
+	api.PUT("/tags/:tag_id", TagsResourceUpdate)
+	api.DELETE("/tags/:tag_id", TagsResourceDestroy)
 
 	// Tasks
-	r.GET("/api/task_requests", TaskRequestsResourceList)
-	r.GET("/api/task_requests/:task_request_id", TaskRequestsResourceShow)
-	r.POST("/api/task_requests", TaskRequestsResourceCreate)
-	r.PUT("/api/task_requests/:task_request_id", TaskRequestsResourceUpdate)
-	r.DELETE("/api/task_requests/:screen_id", TaskRequestsResourceDestroy)
+	api.GET("/task_requests", TaskRequestsResourceList)
+	api.GET("/task_requests/:task_request_id", TaskRequestsResourceShow)
+	api.POST("/task_requests", TaskRequestsResourceCreate)
+	api.PUT("/task_requests/:task_request_id", TaskRequestsResourceUpdate)
+	api.DELETE("/task_requests/:screen_id", TaskRequestsResourceDestroy)
 
 	// Available tasks that can be added ot the system
-	r.POST("/api/editing_queue/:content_id/screens/:count/:startTimeSeconds", ContentTaskScreensHandler)
-	r.POST("/api/editing_queue/:content_id/encoding", VideoEncodingHandler)
-	r.POST("/api/editing_queue/:content_id/webp", WebpFromScreensHandler)
-	r.POST("/api/editing_queue/:content_id/tagging", TaggingHandler)
-	r.POST("/api/editing_queue/:content_id/duplicates", DupesHandler)
+	api.POST("/editing_queue/:content_id/screens/:count/:startTimeSeconds", ContentTaskScreensHandler)
+	api.POST("/editing_queue/:content_id/encoding", VideoEncodingHandler)
+	api.POST("/editing_queue/:content_id/webp", WebpFromScreensHandler)
+	api.POST("/editing_queue/:content_id/tagging", TaggingHandler)
+	api.POST("/editing_queue/:content_id/duplicates", DupesHandler)
 
-	// TODO: Check that we can still kick off a duplicates task for the container.
-	r.POST("/api/editing_container_queue/:container_id/screens/:count/:startTimeSeconds", ContainerScreensHandler)
-	r.POST("/api/editing_container_queue/:container_id/encoding", ContainerVideoEncodingHandler)
-	r.POST("/api/editing_container_queue/:container_id/tagging", ContainerTaggingHandler)
-	r.POST("/api/editing_container_queue/:container_id/duplicates", DupesHandler)
-	r.POST("/api/editing_container_queue/:container_id/remove_duplicates", ContainerRemoveDuplicatesHandler)
-	//TODO: app.POST("/editing_container_queue/{containerID}/webp", ContainerWebpHandler)
+	api.POST("/editing_container_queue/:container_id/screens/:count/:startTimeSeconds", ContainerScreensHandler)
+	api.POST("/editing_container_queue/:container_id/encoding", ContainerVideoEncodingHandler)
+	api.POST("/editing_container_queue/:container_id/tagging", ContainerTaggingHandler)
+	api.POST("/editing_container_queue/:container_id/duplicates", DupesHandler)
+	api.POST("/editing_container_queue/:container_id/remove_duplicates", ContainerRemoveDuplicatesHandler)
 }

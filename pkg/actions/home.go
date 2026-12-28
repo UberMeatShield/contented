@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"contented/pkg/config"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -12,7 +13,11 @@ func StatusHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, obj)
 }
 
-// Replace this with nginx or something else better at serving static content (probably)
+func readOnly() bool {
+	return config.GetCfg().ReadOnly
+}
+
 func AngularIndex(c *gin.Context) {
-	c.HTML(http.StatusOK, "index.html", gin.H{})
+	c.Header("Cache-Control", "no-cache")
+	c.HTML(http.StatusOK, "index.html", nil)
 }

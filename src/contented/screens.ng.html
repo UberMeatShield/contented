@@ -1,22 +1,36 @@
-<div class="screens-cmp">
-  <!-- Allow it to scroll horizonally -->
-  @if (screens) {
-    <div class="content-screens" [style.min-height]="(previewHeight + 20) * 2 + 'px'">
-      @for (s of screens; track s) {
-        <div class="screen" [style.width]="previewWidth + 'px'" [style.height]="previewHeight + 'px'">
-          <!-- Assume that every preview is actually going to be an image -->
-          <img class="screen-img" [src]="s.url" title="Click to view in fullscreen" (click)="clickContent(s)" />
-          <a class="screen-time" title="Click to jump to the time of the screen" (click)="clickTime(s, $event)">{{
-            s?.toHHMMSS()
-          }}</a>
+<div class="screens-cmp" [attr.aria-busy]="loading">
+  @if (screens.length) {
+    <div class="content-screens">
+      @for (s of screens; track s.id) {
+        <div class="screen">
+          <button
+            type="button"
+            class="screen-still"
+            [attr.aria-label]="'View still at ' + s.toHHMMSS()"
+            (click)="clickContent(s)">
+            <img class="screen-img" [src]="s.url" loading="lazy" decoding="async" alt="" />
+          </button>
+          <button
+            type="button"
+            class="screen-time"
+            [attr.aria-label]="'Play from ' + s.toHHMMSS()"
+            (click)="clickTime(s, $event)">
+            {{ s.toHHMMSS() }}
+          </button>
         </div>
       }
     </div>
   }
   @if (loading) {
-    <div class="loading">loading...</div>
-  }
-  @if (!screens) {
-    <div class="screens-empty">No Screens</div>
+    <p class="screen-status" role="status">Loading stills…</p>
+  } @else if (loadError) {
+    <p class="screen-status" role="status">Could not load stills.</p>
+    <button type="button" mat-button (click)="loadNextPage()">Retry</button>
+  } @else if (!screens.length) {
+    <p class="screen-status">No stills yet</p>
+  } @else if (screens.length < total) {
+    <button type="button" mat-button (click)="loadNextPage()">
+      Load more stills ({{ screens.length }} of {{ total }})
+    </button>
   }
 </div>

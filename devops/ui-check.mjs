@@ -183,8 +183,6 @@ const HIGHLIGHTED = `(() => {
     words: spans.map(s => s.textContent) };
 })()`;
 const SUGGESTIONS = `[...document.querySelectorAll('.suggest-widget.visible .monaco-list-row .label-name')].map(e => e.textContent).join()`;
-const PLACEHOLDER = `[...document.querySelectorAll('.monaco-editor .contentWidgets *')]
-  .some(e => e.textContent === 'Search by tag or full string' && e.getBoundingClientRect().width > 0)`;
 
 async function checkEditor(page, ids) {
   await page.goto(`/admin_ui/editor_content/${ids.image}`);
@@ -243,22 +241,49 @@ async function checkEditor(page, ids) {
 
 async function checkSearch(page) {
   await page.goto('/ui/search');
-  check('search placeholder shows', await page.waitFor(PLACEHOLDER));
-  await sleep(1000);
-  await page.click('tags-cmp .monaco-editor .view-lines');
-  await page.waitFor(FOCUSED);
+  const search = '.search-cmp input[type=search]';
+  const tile = '.search-results .preview-content';
+  check('search opens with media tiles and without Monaco', (await page.waitFor(`!!document.querySelector('${tile}')`)) &&
+    !page.requests.some(url => url.includes('monaco')));
+  const firstTile = await page.eval(`document.querySelector('${tile} .tile-label')?.textContent.trim()`);
+  await page.eval(`document.querySelector('${tile}')?.focus()`);
+  await page.key('Enter', 13, { text: '\r' });
+  check('search tile opens a dialog with the selected filename',
+    await page.waitFor(`document.querySelector('[role=dialog] h2')?.textContent.trim() === ${JSON.stringify(firstTile)}`));
+  await page.key('Escape', 27);
+  check('search dialog returns focus to its tile', await page.waitFor(`document.activeElement?.matches('${tile}')`));
+  await page.waitFor('!document.querySelector(".cdk-overlay-backdrop")');
+  await page.click(search);
+  check('search field takes focus', await page.waitFor(`document.activeElement?.matches('${search}')`));
   page.requests.length = 0;
   await page.type('large aws ');
-  check('search placeholder goes away on typing', !(await page.waitFor(PLACEHOLDER, v => !v, 2000)));
-  await sleep(1200);
+  await page.waitFor(`new URLSearchParams(location.search).get('searchText') === 'large aws ' &&
+    document.querySelector('.search-results')?.getAttribute('aria-busy') === 'false'`);
   const searches = page.requests.filter(u => u.includes('/api/search')).map(u => new URL(u).searchParams.get('search'));
   check('fast typing sends one search with the full text', searches.length === 1 && searches[0].trim() === 'large aws', searches);
   await page.shot('search');
   check('no errors in the search page', page.errors.length === 0, page.errors);
 
   await page.goto('/ui/search?searchText=large');
-  const text = await page.waitFor(TEXT, v => v === 'large');
+  const text = await page.waitFor(`document.querySelector('${search}')?.value`, v => v === 'large');
   check('search text from the URL is shown', text === 'large', text);
+
+  await page.goto('/ui/search?mode=tags&searchText=Angular,Python&page=2&size=24');
+  const tags = await page.waitFor(`document.querySelector('${search}')?.value`, v => v === 'Angular,Python');
+  const tagRequest = page.requests.find(url => url.includes('/api/search') && new URL(url).searchParams.has('tags'));
+  const params = tagRequest && new URL(tagRequest).searchParams;
+  check('tag and page parameters survive a direct link',
+    tags === 'Angular,Python' && params?.get('tags') === tags && params.get('page') === '2' && params.get('per_page') === '24');
+
+  const next = '.search-bottom-paginator .mat-mdc-paginator-navigation-next';
+  await page.goto('/ui/search?size=24');
+  if (await page.waitFor(`!!document.querySelector('${next}:enabled')`, Boolean, 2000)) {
+    await page.click(next);
+    check('bottom pager changes the URL and returns focus to results',
+      await page.waitFor(`new URLSearchParams(location.search).get('page') === '2' &&
+        new URLSearchParams(location.search).get('size') === '24' &&
+        document.activeElement?.matches('.search-heading h1')`));
+  }
 }
 
 async function checkReadOnlyText(page, ids) {
@@ -275,14 +300,14 @@ async function checkReadOnlyText(page, ids) {
 
 async function checkPages(page, ids) {
   const pages = {
-    splash: ['/ui/splash', '.splash-cmp mat-card'],
-    browse: [`/ui/browse/${ids.container}/0`, 'container-cmp img, contented-view img'],
+    splash: ['/ui/splash', '.splash-cmp .splash-links a'],
+    browse: ['/ui/browse/0/0', 'container-cmp img, contented-view img'],
     content: [`/ui/content/${ids.image}`, 'contented-view img'],
     video: ['/ui/video', 'video-preview-cmp'],
     'video edit': [`/admin_ui/editor_content/${ids.video}`, 'video-preview-cmp'],
-    containers: ['/admin_ui/containers', 'admin-containers mat-card, admin-containers-cmp mat-card, mat-card'],
+    containers: ['/admin_ui/containers', '.admin-cnt .collection-actions'],
     tasks: ['/admin_ui/tasks', 'task-request-cmp'],
-    'admin search': ['/admin_ui/search', 'preview-content-cmp, .monaco-editor'],
+    'admin search': ['/admin_ui/search', '.search-duplicates input'],
   };
   for (const [name, [path, selector]] of Object.entries(pages)) {
     await page.goto(path);
@@ -293,6 +318,285 @@ async function checkPages(page, ids) {
   }
 }
 
+async function checkCompactPages(page, ids) {
+  const tile = '.search-results .preview-content';
+  const visibleTiles = `(() => {
+    const tiles = [...document.querySelectorAll('${tile}')].map(el => el.getBoundingClientRect());
+    return tiles.filter(r => r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth).length;
+  })()`;
+  const noOverflow = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
+  await page.goto('/ui/search');
+  await page.waitFor(`!!document.querySelector('${tile}')`);
+  const desktop = await page.eval(visibleTiles);
+  check('desktop Search fits at least 12 complete tiles', desktop >= 12, desktop);
+  await page.shot('search-desktop');
+
+  await page.resize(390, 844);
+  for (const [name, path, selector] of [
+    ['Search', '/ui/search', tile],
+    ['Browse', '/ui/browse/0/0', '.cnt-contents .preview-content'],
+    ['Home', '/ui/splash', '.splash-links a'],
+    ['Media admin', '/admin_ui/search', '.search-duplicates input'],
+    ['Media editor', `/admin_ui/editor_content/${ids.video}`, 'video-preview-cmp'],
+    ['Collections admin', '/admin_ui/containers', '.collection-actions'],
+    ['Tasks admin', '/admin_ui/tasks', '.task-table'],
+  ]) {
+    await page.goto(path);
+    const ready = await page.waitFor(`!!document.querySelector('${selector}')`);
+    check(`${name} renders and fits a 390px viewport`, ready && (await page.eval(noOverflow)));
+    if (name === 'Search') {
+      const tiles = await page.eval(visibleTiles);
+      check('phone Search fits at least 9 complete tiles', tiles >= 9, tiles);
+      console.log(`Search tiles fully visible: ${desktop} desktop, ${tiles} phone`);
+    }
+    await page.shot(`${name.toLowerCase().replace(' ', '-')}-phone`);
+  }
+  await page.resize(1400, 1000);
+}
+
+async function checkBrowseCollections(page) {
+  const { results: collections } = await json('/api/containers');
+  if (collections.length < 5) {
+    console.log('SKIP  Browse paging: fewer than five fixture collections');
+    return;
+  }
+  const panels = 'document.querySelectorAll(".contented-cnt")';
+  await page.resize(1920, 1080);
+  await page.goto('/ui/browse/0/0');
+  check('wide Browse opens four collections', await page.waitFor(`${panels}.length === 4`));
+  await page.waitFor('!document.querySelector(".contented-cnt mat-progress-bar")');
+  check('wide Browse fits four full-width collections under one pager', await page.eval(`(() => {
+    const stack = document.querySelector('.browse-collections').getBoundingClientRect();
+    const bounds = [...${panels}].map(panel => panel.getBoundingClientRect());
+    return bounds.length === 4 && bounds[3].bottom <= innerHeight && bounds.every((rect, i) =>
+      rect.width === stack.width && (!i || rect.top >= bounds[i - 1].bottom)) &&
+      document.querySelectorAll('.browse-pager').length === 1 &&
+      !document.querySelector('.contented-cnt [aria-label="Next collections"]');
+  })()`));
+  const requests = page.requests.filter(url => /\/api\/containers\/\d+\/contents(?:\?|$)/.test(url));
+  check('wide Browse fetches each visible collection just once', requests.length === 4 && new Set(requests).size === 4, requests);
+  await page.shot('browse-collections-wide');
+
+  const itemNext = '.contented-cnt:nth-child(2) .nav-content-next';
+  if (await page.waitFor(`!!document.querySelector('${itemNext}:enabled')`, Boolean, 2500)) {
+    await page.click(itemNext);
+    check('item navigation stays in its collection and does not shift the page',
+      await page.waitFor(`location.pathname === '/ui/browse/1/1' &&
+        document.querySelector('.contented-cnt:nth-child(2)').matches('.active-collection') &&
+        document.querySelector('.collection-range').textContent.includes('1–4')`));
+  }
+
+  await page.click('.browse-pager [aria-label="Next collections"]');
+  check('next collection page stays within the available collections',
+    await page.waitFor(`location.pathname.startsWith('/ui/browse/4/') &&
+      ${panels}.length === ${Math.min(collections.length - 4, 4)}`));
+  await page.click('.browse-pager [aria-label="Previous collections"]');
+  check('previous collection page restores the first group',
+    await page.waitFor(`location.pathname.startsWith('/ui/browse/0/') && ${panels}.length === 4`));
+
+  await page.resize(1536, 864);
+  check('shorter desktop Browse fits three collections with one row of previews each',
+    await page.waitFor(`(() => {
+      if (${panels}.length !== 3 || ${panels}[2].getBoundingClientRect().bottom > innerHeight) return false;
+      const grids = [...document.querySelectorAll('.contented-cnt .media-grid')];
+      return grids.length > 0 && grids.every(grid => {
+        const tiles = [...grid.children].map(tile => tile.getBoundingClientRect());
+        return tiles.length > 0 && tiles.every(tile => tile.top === tiles[0].top);
+      });
+    })()`));
+
+  await page.resize(390, 844);
+  check('Browse returns to two collections on phones',
+    await page.waitFor(`${panels}.length === 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+  await page.resize(1400, 1000);
+}
+
+async function checkBrowsePreviewSize(page) {
+  const toggle = '.preview-size-toggle';
+  const tile = '.contented-cnt .tile-media';
+  const selection = `document.querySelector('.contented-cnt .preview-content[aria-current="true"] .tile-label')?.textContent`;
+  const pressed = value => `document.querySelector('${toggle}')?.getAttribute('aria-pressed') === '${value}'`;
+  const measure = `Array.from(document.querySelectorAll('${tile}'), el => [el.clientWidth, el.clientHeight])[0]`;
+  const contentRequests = () => page.requests.filter(url => /\/api\/containers\/\d+\/contents(?:\?|$)/.test(url)).length;
+  const path = '/ui/browse/0/3';
+  await page.resize(1920, 1080);
+  await page.goto(path);
+  const compact = await page.waitFor(measure);
+  check('Browse defaults to compact previews', !!compact && await page.eval(pressed(false)));
+  const selected = await page.eval(selection);
+  const before = contentRequests();
+
+  await page.click(toggle);
+  check('Large previews double tile dimensions without changing the selected item or requesting collections again',
+    !!compact && !!selected && await page.waitFor(`(() => {
+      const size = ${measure};
+      return ${pressed(true)} && size?.[0] >= ${compact[0] * 2} && size[1] >= ${compact[1] * 2} &&
+        ${selection} === ${JSON.stringify(selected)} && location.pathname === '${path}';
+    })()`) && contentRequests() === before);
+  await page.shot('browse-large-previews');
+
+  await page.goto('/ui/search');
+  await page.goto(path);
+  check('Browse remembers large previews after returning to the page', await page.waitFor(pressed(true)));
+
+  await page.resize(390, 844);
+  check('Large previews on phones keep the selected tile in view without horizontal overflow',
+    await page.waitFor(`${pressed(true)} && ${selection} === ${JSON.stringify(selected ?? null)} &&
+      document.querySelectorAll('.contented-cnt .preview-content').length <= 4 &&
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+  await page.click(toggle);
+  check('Browse can switch back to compact previews', await page.waitFor(pressed(false)));
+  await page.resize(1400, 1000);
+}
+
+async function checkFilmGallery(page) {
+  await page.goto('/ui/video');
+  check(
+    'film library opens without Monaco',
+    (await page.waitFor('!!document.querySelector("input[type=search]")')) &&
+      !page.requests.some(url => url.includes('monaco'))
+  );
+  const still = '.screen-still';
+  const hasStills = await page.waitFor(`!!document.querySelector('${still}')`, Boolean, 2500);
+  if (hasStills) {
+    await page.click(still);
+    check(
+      'view still opens a labeled dialog',
+      await page.waitFor('document.querySelector("[role=dialog] h2")?.textContent.includes("Still at")')
+    );
+    await page.key('Escape', 27);
+    check(
+      'closing the still restores keyboard focus',
+      await page.waitFor('document.activeElement?.matches(".screen-still")')
+    );
+  }
+  await page.resize(390, 844);
+  await page.goto('/ui/video');
+  await page.waitFor('!!document.querySelector("video-preview-cmp")');
+  check(
+    'film library fits a 390px viewport',
+    await page.eval(
+      '!!document.querySelector("meta[name=viewport]") && document.documentElement.scrollWidth <= document.documentElement.clientWidth'
+    )
+  );
+  if (hasStills) {
+    const firstRow = await page.waitFor(
+      `(() => {
+      const tiles = [...document.querySelectorAll('screens-cmp .screen')].map(el => el.getBoundingClientRect());
+      return tiles.filter(r => r.top === tiles[0]?.top && r.right <= innerWidth).length;
+    })()`,
+      count => count > 0
+    );
+    check('phone contact sheet fits multiple stills per row', firstRow >= 2, firstRow);
+  }
+  await page.resize(1400, 1000);
+}
+
+async function findBrowseVideo(contents) {
+  const { results: collections } = await json('/api/containers');
+  for (const film of contents.filter(c => !c.corrupt && c.content_type === 'video/mp4')) {
+    const collectionIndex = collections.findIndex(c => c.id === film.container_id);
+    if (collectionIndex < 0) continue;
+    const { total: stills } = await json(`/api/contents/${film.id}/screens?per_page=1`);
+    if (!stills) continue;
+    const { results } = await json(`/api/containers/${film.container_id}/contents?per_page=200`);
+    const itemIndex = results.findIndex(c => c.id === film.id);
+    if (itemIndex >= 0) return { url: `/ui/browse/${collectionIndex}/${itemIndex}`, title: film.src, stills };
+  }
+}
+
+async function checkVideoViewers(page, film) {
+  if (!film) {
+    console.log('SKIP  Browse and Search video layout: no MP4 fixture with stills');
+    return;
+  }
+  const views = [
+    { name: 'Browse', url: film.url, tiles: 'container-cmp', shell: '.content-browser-cmp',
+      close: '.compact-video .close-icon', dialogs: 0 },
+    { name: 'Search', url: `/ui/search?searchText=${encodeURIComponent(film.title)}`, tiles: '.search-results',
+      shell: 'search-dialog', close: '[aria-label="Close preview"]', dialogs: 1 },
+  ];
+  for (const { name, url, tiles, shell, close, dialogs } of views) {
+    const trigger = `Array.from(document.querySelectorAll('${tiles} .preview-content'))
+      .find(tile => tile.querySelector('.tile-label')?.textContent.trim() === ${JSON.stringify(film.title)})`;
+    const viewer = `${shell} .compact-video`;
+    const still = `${viewer} .screen-still`;
+    for (const [width, height] of [[1400, 900], [390, 844]]) {
+      await page.resize(width, height);
+      await page.goto(url);
+      const tileReady = await page.waitFor(`!!(${trigger})`);
+      check(`${name} has a video tile at ${width}px`, tileReady);
+      if (!tileReady) continue;
+      await page.eval(`(${trigger}).focus()`);
+      await page.key('Enter', 13, { text: '\r' });
+      const layout = await page.waitFor(`(() => {
+        const region = document.querySelector('${viewer}');
+        const dialog = region?.closest('mat-dialog-container');
+        if (dialog && !dialog.matches('.mdc-dialog--open:not(.mdc-dialog--opening)')) return null;
+        const player = region?.querySelector('video')?.getBoundingClientRect();
+        const gallery = region?.querySelector('.content-video-screens')?.getBoundingClientRect();
+        if (!player || !gallery) return null;
+        const dialogBody = region.closest('.mat-mdc-dialog-content');
+        const clip = dialogBody?.getBoundingClientRect();
+        const stills = [...region.querySelectorAll('.screen')].map(el => el.getBoundingClientRect());
+        const visible = stills.filter(r => r.top >= Math.max(0, clip?.top ?? 0) &&
+          r.bottom <= Math.min(innerHeight, clip?.bottom ?? innerHeight) && r.right <= innerWidth).length;
+        return {
+          visible,
+          arranged: ${width === 1400} ? player.right <= gallery.left + 1 : player.bottom <= gallery.top + 1,
+          fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
+            (!dialogBody || (dialogBody.scrollTop === 0 && dialogBody.scrollWidth <= dialogBody.clientWidth))
+        };
+      })()`, result => result?.visible >= Math.min(film.stills, 3) && result.arranged && result.fits);
+      check(`${name} opens the player with complete stills in view at ${width}px`,
+        layout?.visible >= Math.min(film.stills, 3) && layout.arranged && layout.fits, layout);
+      await page.shot(`${name.toLowerCase()}-video-${width}`);
+
+      if (width === 1400 && layout?.visible) {
+        await page.click(still);
+        const count = 'document.querySelectorAll("[role=dialog]").length';
+        check(`${name} still opens a larger view`, await page.waitFor(`${count} === ${dialogs + 1}`));
+        await page.key('Escape', 27);
+        check(`Closing the still keeps the ${name} player open`,
+          await page.waitFor(`${count} === ${dialogs} && document.activeElement?.matches('${still}')`));
+        await page.waitFor(`document.querySelectorAll('.cdk-overlay-backdrop').length === ${dialogs}`);
+        const time = `${viewer} .screen:first-child .screen-time`;
+        const label = await page.eval(`document.querySelector('${time}')?.textContent.trim()`);
+        const seconds = label?.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+        if (seconds > 0) {
+          await page.click(time);
+          check(`${name} timestamp seeks the video`, await page.waitFor(`(() => {
+            const video = document.querySelector('${viewer} video');
+            return video?.readyState >= 1 && video.currentTime >= Math.min(${seconds}, video.duration) - 0.1;
+          })()`, Boolean, 2500));
+        }
+      }
+
+      if (layout) {
+        await page.click(`${shell} ${close}`);
+        check(`Closing ${name} video at ${width}px returns focus to its tile`,
+          await page.waitFor(`!document.querySelector('${viewer}') && document.activeElement === (${trigger})`));
+      }
+    }
+  }
+  await page.resize(1400, 1000);
+}
+
+async function checkSearchTextPreview(page, text) {
+  const tile = `Array.from(document.querySelectorAll('.search-result .preview-content'))
+    .find(el => el.querySelector('.tile-label')?.textContent.trim() === ${JSON.stringify(text.src)})`;
+  await page.resize(390, 844);
+  await page.goto(`/ui/search?searchText=${encodeURIComponent(text.src)}`);
+  if (await page.waitFor(`!!(${tile})`)) {
+    await page.eval(`(${tile}).focus()`);
+    await page.key('Enter', 13, { text: '\r' });
+    check('Search still renders text previews on phones', await page.waitFor(`!!document.querySelector('search-dialog') && (${TEXT}).length > 0`));
+  } else {
+    check('Search still renders text previews on phones', false, text.src);
+  }
+  await page.resize(1400, 1000);
+}
+
 const json = async path => (await fetch(APP + path)).json();
 const contents = (await json('/api/contents?per_page=200')).results;
 const byType = type => contents.find(c => c.content_type.startsWith(type) && !c.corrupt)?.id;
@@ -300,7 +604,6 @@ const ids = {
   image: byType('image/png'),
   video: byType('video/'),
   text: byType('text/'),
-  container: (await json('/api/containers')).results[0].id,
 };
 
 const chrome = await startChrome();
@@ -311,6 +614,12 @@ try {
   await checkSearch(page);
   await checkReadOnlyText(page, ids);
   await checkPages(page, ids);
+  await checkCompactPages(page, ids);
+  await checkBrowseCollections(page);
+  await checkBrowsePreviewSize(page);
+  await checkFilmGallery(page);
+  await checkVideoViewers(page, await findBrowseVideo(contents));
+  await checkSearchTextPreview(page, contents.find(c => c.id === ids.text));
 } finally {
   await chrome.stop();
 }

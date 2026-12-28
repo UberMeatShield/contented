@@ -1,69 +1,52 @@
-<contented-nav
-  [loading]="loading"
-  [noKeyPress]="true"
-  [title]="'Overly Complex resume rendering examples by Justin Carlson!'"
-  [showFavorites]="false"></contented-nav>
-<div class="splash-cmp">
-  @if (splashTitle || splashContent) {
-    <mat-card class="primary-card">
-      <mat-card-header>{{ splashTitle }}</mat-card-header>
-      <mat-card-content>
-        <div class="splash-html" [innerHTML]="splashContent | safe: 'html'"></div>
-      </mat-card-content>
-    </mat-card>
-  }
+<contented-nav [loading]="loading" [noKeyPress]="true" [showFavorites]="false"></contented-nav>
+<main class="splash-cmp library-page">
+  <header class="library-panel splash-intro">
+    <p class="splash-kicker">Media library</p>
+    <h1>{{ splashTitle || 'Explore the collection' }}</h1>
+    @if (splashContent) {
+      <div class="splash-html" [innerHTML]="splashContent | safe: 'html'"></div>
+    } @else {
+      <p>Browse films, scan their stills, and jump straight to a scene.</p>
+    }
+    <nav class="splash-links" aria-label="Explore the library">
+      <a mat-flat-button routerLink="/ui/video"><mat-icon>movie</mat-icon>Films</a>
+      <a mat-stroked-button routerLink="/ui/browse/0/0"><mat-icon>collections</mat-icon>Browse</a>
+      <a mat-stroked-button routerLink="/ui/search"><mat-icon>search</mat-icon>Search</a>
+    </nav>
+  </header>
+
   @if (rendererType === 'container' && c) {
-    <div>
+    <section class="splash-featured" aria-label="Featured media">
       <container-cmp [container]="c"> </container-cmp>
       @if (mc) {
-        <mat-card class="primary-card">
+        <mat-card class="library-panel">
           <mat-card-header>
-            <mat-card-title>{{ mc.description }}</mat-card-title>
+            <mat-card-title>{{ mc.description || mc.src }}</mat-card-title>
           </mat-card-header>
           <mat-card-content>
             <contented-view [forceHeight]="600" [content]="mc" [visible]="true"></contented-view>
           </mat-card-content>
         </mat-card>
       }
-    </div>
+    </section>
   }
   @if (rendererType === 'video' && c) {
-    <div>
-      @for (content of c.contents; track content) {
-        <div>
-          @if (content?.isVideo()) {
-            <video-preview-cmp [maxVisible]="4" [content]="content" [inlineView]="true"> </video-preview-cmp>
-          }
-          @if (content.isText() || content.isImage()) {
-            <mat-card class="primary-card">
-              <mat-card-header>
-                <mat-card-title>{{ content.src }}</mat-card-title>
-                <mat-card-subtitle>{{ content.description }}</mat-card-subtitle>
-              </mat-card-header>
-              <mat-card-content>
-                <contented-view [content]="content" [restrictContentId]="content.id" [visible]="true"> </contented-view>
-              </mat-card-content>
-            </mat-card>
-          }
-        </div>
+    <section class="splash-featured" aria-label="Featured media">
+      @for (content of c.contents; track content.id) {
+        @if (content.isVideo()) {
+          <video-preview-cmp [content]="content" [inlineView]="true"></video-preview-cmp>
+        } @else if (content.isText() || content.isImage()) {
+          <mat-card class="library-panel">
+            <mat-card-header>
+              <mat-card-title>{{ content.src }}</mat-card-title>
+              <mat-card-subtitle>{{ content.description }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <contented-view [content]="content" [restrictContentId]="content.id" [visible]="true"></contented-view>
+            </mat-card-content>
+          </mat-card>
+        }
       }
-    </div>
+    </section>
   }
-
-  <!--
-  <mat-card class="primary-card">
-    <mat-card-header>
-      <mat-card-title>Work History</mat-card-title>
-      <mat-card-subtitle>
-        This is a custom Monaco editor using a set of syntax highlighting to show a
-        pretty basic text resume.  None of the highlighs are custom CSS it is all just
-        Monarch token processing.  There is a little bit of a hack around C# though, turns
-        out you cannot just tokenize that and have your # comments render right!
-      </mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      <vscode-editor-cmp [editorValue]="editorValue"></vscode-editor-cmp>
-    </mat-card-content>
-  </mat-card>
-  -->
-</div>
+</main>

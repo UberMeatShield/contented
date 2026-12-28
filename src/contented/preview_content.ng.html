@@ -1,25 +1,31 @@
 <div class="preview-content-cmp">
   @if (!!content) {
-    <div
+    <button
+      type="button"
       class="preview-content preview-is{{ content.shouldUseTypedPreview() }}"
-      [class.video-overlay]="content.isVideo()"
-      [class.current-content]="active"
-      [class.content-duplicate]="content.duplicate"
-      [style.width]="previewWidth + 'px'"
-      [style.height]="previewHeight + 'px'"
+      [attr.aria-current]="active ? 'true' : null"
       (click)="clickContent(content)"
-      title="{{ content.description || content.src }}">
-      <!-- Assume that every preview is actually going to be an image -->
-      @if (!content.shouldUseTypedPreview()) {
-        <img class="preview-img" [id]="'preview_' + content.id" [src]="content.previewUrl" />
-      }
-      <!-- Probably an HTML pipe or component would make the most sense to keep it DRY. -->
-      @if (content.shouldUseTypedPreview()) {
-        <span class="preview-type">
-          <mat-icon>{{ content.shouldUseTypedPreview() }}</mat-icon>
-          {{ content.src }}
-        </span>
-      }
-    </div>
+      [title]="content.description || content.src">
+      <span class="tile-media">
+        @if (content.shouldUseTypedPreview(); as icon) {
+          <mat-icon class="tile-placeholder" aria-hidden="true">{{ icon }}</mat-icon>
+        } @else {
+          <img
+            class="preview-img"
+            [id]="'preview_' + content.id"
+            [src]="content.previewUrl"
+            alt=""
+            loading="lazy"
+            decoding="async" />
+        }
+        @if (content.isVideo()) {
+          <mat-icon class="tile-play" aria-hidden="true">play_arrow</mat-icon>
+        }
+        @if (content.duplicate) {
+          <span class="tile-duplicate">Duplicate</span>
+        }
+      </span>
+      <span class="tile-label">{{ content.src || 'Untitled media' }}</span>
+    </button>
   }
 </div>

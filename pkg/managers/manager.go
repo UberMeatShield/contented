@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"log"
 	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -297,7 +298,7 @@ func BoolDefault(s1 string, s2 bool) bool {
 
 // Used when doing pagination on the arrays of memory manager
 func GetOffsetEnd(page int, per_page int, max int) (int, int) {
-	if max == 0 {
+	if max <= 0 {
 		return 0, 0
 	}
 
@@ -308,24 +309,19 @@ func GetOffsetEnd(page int, per_page int, max int) (int, int) {
 		page = 1
 	}
 
+	// Compare before multiplying, so very large page numbers don't wrap.
+	if page-1 > (max-1)/per_page {
+		return max, max
+	}
 	offset := (page - 1) * per_page
-	if offset < 0 {
-		offset = 0
-	}
-
-	end := offset + per_page
-	if end > max {
-		end = max
-	}
-	// Maybe just toss a value error when asking for out of bounds
-	if offset >= max {
-		offset = end - 1
-	}
-	return offset, end
+	return offset, offset + min(per_page, max-offset)
 }
 
 // Returns the offest, limit, page from pagination params (page indexing starts at 1)
 func GetPagination(params *url.Values, DefaultLimit int) (int, int, int) {
+	if DefaultLimit <= 0 {
+		DefaultLimit = config.DefaultLimit
+	}
 	p := StringDefault(params.Get("page"), "1")
 	page, err := strconv.Atoi(p)
 	if err != nil || page < 1 {
@@ -336,6 +332,10 @@ func GetPagination(params *url.Values, DefaultLimit int) (int, int, int) {
 	limit, err := strconv.Atoi(perPage)
 	if err != nil || limit < 1 {
 		limit = DefaultLimit
+	}
+	limit = min(limit, DefaultLimit)
+	if page-1 > math.MaxInt/limit {
+		return math.MaxInt, limit, page
 	}
 	offset := (page - 1) * limit
 	return offset, limit, page

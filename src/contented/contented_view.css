@@ -1,0 +1,83 @@
+.contented-view {
+  scroll-margin-block-start: 8px;
+}
+
+.compact-view-shell {
+  container: video-preview / inline-size;
+}
+
+.compact-video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 12px;
+  margin-block-end: 8px;
+  padding: 8px;
+}
+
+.preview-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preview-heading h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-heading button {
+  flex: none;
+  --mdc-icon-button-state-layer-size: 36px;
+  --mat-icon-button-touch-target-size: 36px;
+}
+
+.compact-video .content-video {
+  max-height: min(30dvh, 300px);
+  border-radius: 6px;
+}
+
+.compact-video .content-video-screens {
+  margin: 0;
+}
+
+.compact-video h3 {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+@container video-preview (min-width: 760px) {
+  .compact-video {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .compact-video .content-video {
+    max-height: min(48dvh, 420px);
+  }
+}
+
+.dialog-view {
+  margin: 0;
+  padding: 0;
+}
+
+.dialog-view:not(.compact-video) .content-full-view {
+  inline-size: 100%;
+}
+
+.dialog-view .full-view-img {
+  max-block-size: min(74dvh, 735px);
+  margin-inline: auto;
+}
+
+.dialog-view .full-text-editor {
+  display: block;
+  inline-size: 100%;
+}

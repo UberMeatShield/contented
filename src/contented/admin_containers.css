@@ -1,0 +1,56 @@
+.collection-filters,
+.admin-cnt,
+.collection-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.collection-filters,
+.collection-actions {
+  flex-wrap: wrap;
+}
+
+.collection-filters,
+.admin-cnt {
+  padding: 8px;
+}
+
+.collection-filters tags-cmp {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.admin-collections {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.collection-cover {
+  width: clamp(44px, 10vw, 104px);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  align-self: start;
+}
+
+.collection-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.collection-body h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.collection-body p {
+  font-size: 0.875rem;
+  color: var(--sys-on-surface-variant, #455065);
+  margin: 2px 0 6px;
+}
+
+.collection-actions {
+  gap: 4px;
+}

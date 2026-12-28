@@ -3,7 +3,6 @@ import { By } from '@angular/platform-browser';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { DebugElement } from '@angular/core';
 import { BrowserAnimationsModule, NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { Subscription } from 'rxjs';
 
 import { RouterTestingModule } from '@angular/router/testing';
 import { ContainerNavCmp } from '../contented/container_nav.cmp';
@@ -13,7 +12,6 @@ import { Content } from '../contented/content';
 import { ApiDef } from '../contented/api_def';
 import { ContentedService } from '../contented/contented_service';
 import { ContentedModule } from '../contented/contented_module';
-import { GlobalNavEvents, NavTypes } from '../contented/nav_events';
 
 import _ from 'lodash';
 import $ from 'jquery';
@@ -26,7 +24,6 @@ describe('TestingContainerNavCmp', () => {
   let el: HTMLElement;
   let de: DebugElement;
   let httpMock: HttpTestingController;
-  let listener: Subscription;
   let cnt: Container;
 
   beforeEach(waitForAsync(() => {
@@ -50,21 +47,7 @@ describe('TestingContainerNavCmp', () => {
     let res = MockData.getContent(cnt.id, 5);
     let contents = _.map(res.results, c => new Content(c));
     cnt.addContents(contents);
-
-    listener = GlobalNavEvents.navEvts.subscribe(evt => {
-      if (evt.action == NavTypes.NEXT_MEDIA) {
-        GlobalNavEvents.selectContent(cnt.getContent(++cnt.rowIdx), cnt);
-      } else if (evt.action == NavTypes.PREV_MEDIA) {
-        GlobalNavEvents.selectContent(cnt.getContent(--cnt.rowIdx), cnt);
-      }
-    });
   }));
-
-  afterEach(() => {
-    if (listener) {
-      listener.unsubscribe();
-    }
-  });
 
   function getRowIdx() {
     const val = $('.cnt-row-idx').val();
@@ -106,6 +89,7 @@ describe('TestingContainerNavCmp', () => {
     expect(rowIdx.length).withContext('There should be an input for jumping to content').toEqual(1);
     expect(nextBtn.length).withContext('It should have a next button').toEqual(1);
     expect(prevBtn.length).withContext('It should have a previous button').toEqual(1);
+    expect(prevBtn.prop('disabled')).toBe(true);
 
     let rowIdxOriginal = cnt.rowIdx;
     expect(getRowIdx()).withContext('It should be on the first element').toEqual(rowIdxOriginal);
@@ -123,5 +107,10 @@ describe('TestingContainerNavCmp', () => {
     expect(getRowIdx())
       .withContext('It should go back one')
       .toEqual(rowIdxOriginal + 1);
+    comp.idxControl.setValue(cnt.count - 1);
+    fixture.detectChanges();
+    expect(nextBtn.prop('disabled')).toBe(true);
+    comp.next();
+    expect(cnt.rowIdx).toBe(cnt.count - 1);
   }));
 });

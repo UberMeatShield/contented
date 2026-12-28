@@ -1,0 +1,34 @@
+.search-dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+}
+
+.search-dialog-heading h2 {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-dialog-heading h2::before {
+  display: none;
+}
+
+.search-dialog-heading a,
+.search-dialog-heading button {
+  flex: none;
+  --mdc-icon-button-state-layer-size: 36px;
+  --mat-icon-button-touch-target-size: 36px;
+}
+
+mat-dialog-content.search-media {
+  max-block-size: none;
+  padding: 0 12px 12px;
+}

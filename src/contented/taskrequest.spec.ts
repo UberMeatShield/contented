@@ -70,6 +70,28 @@ describe('TaskRequestCmp', () => {
     tick(1000);
   }));
 
+  it('keeps task filters when changing pages and resets the page when changing size', () => {
+    component.pageSize = 25;
+    component.status.setValue('done', { emitEvent: false });
+    component.search.setValue('preview', { emitEvent: false });
+    fixture.detectChanges();
+    const request = () => httpMock.expectOne(r => r.url.includes('/task_requests'));
+    request().flush({ results: [], total: 60 });
+
+    component.pageEvt({ pageIndex: 1, pageSize: 25, length: 60 });
+    const next = request();
+    expect(next.request.params.get('page')).toBe('2');
+    expect(next.request.params.get('status')).toBe('done');
+    expect(next.request.params.get('search')).toBe('preview');
+    next.flush({ results: [], total: 60 });
+
+    component.pageEvt({ pageIndex: 1, pageSize: 50, length: 60 });
+    const resized = request();
+    expect(resized.request.params.get('page')).toBe('1');
+    expect(resized.request.params.get('per_page')).toBe('50');
+    resized.flush({ results: [], total: 60 });
+  });
+
   it('Can render task information about a duplicate video', () => {
     fixture.detectChanges();
 

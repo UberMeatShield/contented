@@ -18,6 +18,7 @@ interface TaskRequestForm {
 @Component({
   selector: 'task-request-cmp',
   templateUrl: './taskrequest.ng.html',
+  styleUrl: './taskrequest.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -45,6 +46,7 @@ export class TaskRequestCmp implements OnInit {
   ];
   dataSource = new MatTableDataSource<TaskRequest>([]);
   states = TASK_STATES;
+  page = 1;
 
   searchForm: FormGroup<TaskRequestForm>;
   status: FormControl<string | null> = new FormControl<string | null>('');
@@ -90,6 +92,7 @@ export class TaskRequestCmp implements OnInit {
       )
       .subscribe({
         next: (formData: Partial<{ search: string | null; status: string | null }>) => {
+          this.page = 1;
           return this.loadTasks(this.contentID, [], (formData.status as TaskStatus) || '', formData.search || '');
         },
         error: (error: unknown) => {
@@ -112,7 +115,7 @@ export class TaskRequestCmp implements OnInit {
       contentID: contentID.toString(),
       status,
       search,
-      page: 1,
+      page: this.page,
       per_page: this.pageSize,
     };
 
@@ -176,6 +179,9 @@ export class TaskRequestCmp implements OnInit {
   }
 
   pageEvt(evt: PageEvent): void {
-    console.log('Page event is annoying to handle', evt);
+    this.page = evt.pageSize === this.pageSize ? evt.pageIndex + 1 : 1;
+    this.pageSize = evt.pageSize;
+    const { status, search } = this.searchForm.value;
+    this.loadTasks(this.contentID, [], (status as TaskStatus) || '', search || '');
   }
 }

@@ -1,6 +1,6 @@
 # Contented follow-up plan
 
-This is the handoff plan. Read it first in a clean session. Last updated after the Angular 22 upgrade on the `upgrade_to_angular_20` branch. The next step is the public site, see "UI toolkit and the public site".
+This is the handoff for the Angular 22 upgrade, now merged. The active plan for the media-first public site is [Contented public film demo](public-film-demo.md). The resume-first proposal below is background.
 
 ## Current state
 
@@ -126,8 +126,7 @@ Most of this is our setup, not Material. Checked in a browser on 2026-12-27:
 
 ### Before the site is public
 
-- **`READ_ONLY=true` does not protect the task queue.** The `/api/editing_queue/*` and `/api/editing_container_queue/*` handlers and the task request delete use `GetManager`, not `ManagerCanCUD`. From reading the code, anyone could still queue encoding, tagging, or duplicate removal, and duplicate removal deletes content records. There is no login. Fix this and add tests before hosting it publicly.
-- Hide the Admin menu when the site is read-only.
+- The [public film demo work](public-film-demo.md) adds an API-wide `READ_ONLY` guard, including the editing queues, and hides and blocks Admin routes in read-only mode. The deployment still needs its own public read allowlist and curated media snapshot.
 
 ## Other follow-ups
 
@@ -166,9 +165,9 @@ Prefer `make test-fast` for ordinary Go checks. Run `make test-media` as well wh
 
 This project uses Allowlist mode. Terminal commands come from `.cursor/permissions.json` and `~/.cursor/permissions.json`. Git inspection commands such as `git status`, `git diff`, and `git log` are on that allowlist and should run without a prompt after restart.
 
-Document fetches use the Agents **Fetch Domain Allowlist**. That setting is separate from `permissions.json`. If the list is empty, fetches such as `https://docs...` still prompt. Add `*` in Grok Build Settings under **Fetch Domain Allowlist** to allow any public docs page.
+Document fetches use the Desktop **Fetch Domain Allowlist** in Grok Build Settings → Agents → Approvals & Execution. This is separate from `permissions.json`. In Allowlist mode, add trusted hosts such as `docs.grok.com`, one per line, to avoid prompts for those hosts. `*` allows every domain, not only documentation sites.
 
-TUI fetch is already allowed via `~/.grok/config.toml` (`web_fetch = true` and `WebFetch` / `WebSearch`). This Agents Window session still needs the Fetch Domain Allowlist.
+Terminal UI fetch has its own settings in `~/.grok/config.toml` (`web_fetch = true` and `WebFetch` / `WebSearch`); they don't configure the Desktop allowlist.
 
 ## Planning location
 

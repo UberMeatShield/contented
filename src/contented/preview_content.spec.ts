@@ -52,6 +52,12 @@ describe('PreviewContentCmp', () => {
     comp.content = content;
     expect(content.isVideo()).toBe(true);
     fixture.detectChanges();
-    expect($('.video-overlay').length).toBe(1);
+    expect($('.tile-play').length).toBe(1);
+    const clicked: (typeof content)[] = [];
+    comp.clickEvt.subscribe(item => clicked.push(item));
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.preview-content');
+    expect(button.textContent).toContain(content.src);
+    button.click();
+    expect(clicked).toEqual([content]);
   }));
 });

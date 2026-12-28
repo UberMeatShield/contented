@@ -1,0 +1,123 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.video-view-card {
+  margin: 0;
+  border: 1px solid var(--sys-outline-variant, #d8dee8);
+  border-radius: 12px;
+  background: var(--sys-surface-container-lowest, white);
+  box-shadow: none;
+}
+
+.selected-film {
+  border-color: var(--sys-primary, #2257aa);
+}
+
+.video-view-card mat-card-header {
+  padding: 8px 10px 0;
+}
+
+.video-view-card mat-card-content {
+  padding: 6px 10px 9px;
+}
+
+.video-details,
+.video-title {
+  margin: 0;
+  color: var(--sys-on-surface, #192237);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.video-meta,
+.video-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sys-on-surface-variant, #455065);
+}
+
+.video-view {
+  display: grid;
+  grid-template-columns: clamp(124px, 16vw, 190px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.video-view-screens {
+  margin: 0;
+}
+
+.video-poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #101623;
+  color: white;
+  cursor: pointer;
+}
+
+.video-poster .preview-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.poster-play {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: #101623c9;
+}
+
+.video-links {
+  justify-content: space-between;
+}
+
+.video-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 28px;
+  color: var(--sys-primary, #2257aa);
+}
+
+.video-description {
+  margin: 0;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .video-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .video-summary {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .video-links {
+    justify-content: start;
+  }
+
+  .video-description {
+    grid-column: 1 / -1;
+  }
+}

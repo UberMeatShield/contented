@@ -11,55 +11,88 @@
   <mat-menu #contextMenu="matMenu">
     <ng-template matMenuContent let-content="content">
       <button mat-menu-item (click)="addFavorite(content)">Toggle Favorite</button>
-      <button mat-menu-item (click)="toggleDuplicate(content)">Toggle Duplicate</button>
+      @if (allowEditing) {
+        <button mat-menu-item (click)="toggleDuplicate(content)">Toggle Duplicate</button>
+      }
     </ng-template>
   </mat-menu>
 
-  @if (options) {
-    <form #videoForm [formGroup]="options" (keypress)="$event.stopPropagation()">
-      <div class="search-form">
-        @if (this.options) {
-          <div class="search-tags">
-            <tags-cmp [tags]="tags" [editorValue]="searchText" (tagsChanged)="changedSearch($event)"></tags-cmp>
+  <main class="film-library">
+    <header class="film-heading">
+      <div>
+        <h1 id="film-results" tabindex="-1">Film library</h1>
+        <p>Browse films, inspect stills, and jump straight to a scene.</p>
+      </div>
+      @if (options) {
+        <form class="film-search" [formGroup]="options" (keypress)="$event.stopPropagation()">
+          @if (searchType.value === 'tags') {
+            <div class="film-search-tags">
+              <tags-cmp [tags]="tags" [editorValue]="searchText" (tagsChanged)="changedSearch($event)"></tags-cmp>
+            </div>
+          } @else {
+            <label class="film-search-text">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <input
+                type="search"
+                aria-label="Search films"
+                placeholder="Search films"
+                #filmSearch
+                [value]="searchText"
+                (input)="changedSearch({ value: filmSearch.value, tags: [] })" />
+            </label>
+          }
+          <label class="film-search-mode">
+            <span>Search by</span>
+            <select [formControl]="searchType">
+              <option value="text">Title</option>
+              <option value="tags">Tags</option>
+            </select>
+          </label>
+        </form>
+      }
+    </header>
+    @if (selectedContainer) {
+      <button class="film-filter" type="button" mat-button (click)="selectContainer(undefined)">
+        <mat-icon>close</mat-icon> {{ selectedContainer.name }}
+      </button>
+    }
+
+    <!-- Hidden unless the user expands it. -->
+    <contented-view></contented-view>
+
+    <section class="film-results" aria-labelledby="film-results" [attr.aria-busy]="loading">
+      @if (searchFailed) {
+        <div class="film-message" role="status">
+          Could not load films. <button type="button" mat-button (click)="retrySearch()">Retry</button>
+        </div>
+      } @else if (loading && !content) {
+        <p class="film-message" role="status">Loading films…</p>
+      }
+      @if (content && content.length > 0) {
+        @for (film of content; track film.id) {
+          <video-preview-cmp
+            [selected]="selectedContent?.id === film.id"
+            [content]="film"
+            [lazyScreens]="true"
+            (contextmenu)="onContextMenu($event, film)"></video-preview-cmp>
+        }
+      } @else if (content && !searchFailed && !loading) {
+        <p class="film-message">No films found.</p>
+        @if (page > 1) {
+          <div>
+            <button type="button" mat-button (click)="goToFirstPage()">Back to the first page</button>
           </div>
         }
-        <div class="form-group search-type-selector">
-          <mat-radio-group [formControl]="searchType" aria-label="Select to modify the search type">
-            <mat-radio-button value="text">By Text</mat-radio-button>
-            <mat-radio-button value="tags">By Tags</mat-radio-button>
-          </mat-radio-group>
-        </div>
-        <mat-paginator [length]="total" [pageSize]="pageSize" (page)="pageEvt($event)"></mat-paginator>
-        @if (selectedContainer) {
-          <span>
-            Filtering inside: {{ selectedContainer.name }}
-            <button type="button" mat-mini-fab color="warn" (click)="selectContainer(undefined)">
-              <mat-icon aria-label="Stop filtering on container">close</mat-icon>
-            </button>
-          </span>
-        }
-      </div>
-    </form>
-  }
-
-  <!-- Hidden unless the user expands it -->
-  <contented-view></contented-view>
-
-  @if (content && content.length > 0) {
-    <div>
-      @for (content of getVisibleSet(); track content) {
-        <video-preview-cmp
-          [selected]="selectedContent?.id === content.id"
-          [content]="content"
-          [allowScreens]="shouldLoadScreens(content)"
-          (loadedScreensComplete)="onLoadedScreensComplete(content)"
-          (contextmenu)="onContextMenu($event, content)"></video-preview-cmp>
       }
-    </div>
-  }
-  @if (content && content.length === 0) {
-    <div>
-      <p>No content found</p>
-    </div>
-  }
+    </section>
+    @if (total > 0) {
+      <mat-paginator
+        aria-label="Film pages"
+        [length]="total"
+        [pageIndex]="page - 1"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="pageSizes"
+        (page)="pageEvt($event)"></mat-paginator>
+    }
+  </main>
 </div>

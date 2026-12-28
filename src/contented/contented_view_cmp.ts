@@ -2,14 +2,16 @@ import {
   OnInit,
   OnDestroy,
   Component,
-  EventEmitter,
   Input,
-  Output,
   HostListener,
   ViewChild,
   ElementRef,
   ChangeDetectionStrategy,
+  Injector,
+  afterNextRender,
+  inject,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Content } from './content';
 import { GlobalNavEvents, NavTypes, NavEventMessage } from './nav_events';
 import { Subscription } from 'rxjs';
@@ -17,13 +19,15 @@ import { finalize } from 'rxjs/operators';
 import { ContentedService } from './contented_service';
 import { GlobalBroadcast } from './global_message';
 import { TaskRequest } from './task_request';
-import * as _ from 'lodash';
 import { ScreenAction, ScreenClickEvent, Screen } from './screen';
 import { getWindowSizes } from './common';
+import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
+import { ScreenDialog } from './video_preview.cmp';
 
 @Component({
   selector: 'contented-view',
   templateUrl: './contented_view.ng.html',
+  styleUrl: './contented_view.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -33,17 +37,32 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
   @Input() forceHeight: number = 0;
   @Input() visible: boolean = false;
   @Input() showScreens = true;
+  @Input() compactVideo = false;
+  @Input() inDialog = false;
   @Input() restrictContentId: number = -1;
   @ViewChild('VIDEOELEMENT') video: ElementRef<HTMLVideoElement> | undefined;
+  @ViewChild('viewer') private viewer?: ElementRef<HTMLElement>;
 
   public maxWidth: number = 800;
   public maxHeight: number = 600;
   public sub: Subscription | undefined;
   public taskLoading = false;
+  private pendingSeek?: { url: string; seconds: number };
+  private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
+  private opener?: HTMLElement;
+  private stillDialog?: MatDialogRef<ScreenDialog>;
+
+  get isCompactVideo(): boolean {
+    return this.compactVideo && this.showScreens && !!this.content?.isVideo();
+  }
 
   // This calculation does _not_ work when using a dialog.  Fix?
   // Provide a custom width and height calculation option
-  constructor(public _service: ContentedService) {}
+  constructor(
+    public _service: ContentedService,
+    private dialog: MatDialog
+  ) {}
 
   public shouldIgnoreEvt(content: Content | undefined): boolean {
     if (this.restrictContentId > 0) {
@@ -58,7 +77,7 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
     this.sub = GlobalNavEvents.navEvts.subscribe({
       next: (evt: NavEventMessage) => {
         // Restrict content ID might need to be a bit smarter
-        if (this.shouldIgnoreEvt(evt.content)) {
+        if (this.inDialog || this.shouldIgnoreEvt(evt.content)) {
           return;
         }
 
@@ -66,19 +85,18 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
         switch (evt.action) {
           case NavTypes.VIEW_FULLSCREEN:
             if (content) {
-              // Akward but without a digest it will NOT change the video if it is already playing
-              this.content = content;
-              setTimeout(() => {
-                this.selectFullScreenContent(content, evt.screen);
-              }, 50);
+              this.selectFullScreenContent(content, evt.screen);
             }
             break;
 
           case NavTypes.HIDE_FULLSCREEN:
+            if (this.stillDialog && this.stillDialog.getState() !== MatDialogState.CLOSED) {
+              break;
+            }
             if (this.visible && content) {
               GlobalNavEvents.scrollContentView(evt.content);
             }
-            this.visible = false;
+            this.closeViewer();
             break;
           case NavTypes.SELECT_MEDIA:
             this.content = content;
@@ -109,8 +127,31 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
 
     this.content = content;
     this.visible = true;
+    this.pendingSeek = undefined;
 
-    this.scrollContent(content);
+    if (this.isCompactVideo) {
+      const active = this.document.activeElement;
+      if (active instanceof HTMLElement && !this.viewer?.nativeElement.contains(active)) {
+        this.opener = active;
+      }
+    } else {
+      this.opener = undefined;
+    }
+
+    afterNextRender(
+      {
+        write: () => {
+          const viewer = this.viewer?.nativeElement;
+          if (viewer && this.visible && this.content?.id === content.id) {
+            if (this.isCompactVideo) {
+              viewer.focus({ preventScroll: true });
+            }
+            viewer.scrollIntoView?.({ block: 'start' });
+          }
+        },
+      },
+      { injector: this.injector }
+    );
     this.handleTextContent(content);
 
     if (screen) {
@@ -145,6 +186,8 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   public calculateDimensions() {
+    if (this.inDialog) return;
+
     // Probably should just set it via dom calculation of the actual parent
     // container?  Maybe?  but then I actually DO want scroll in some cases.
     const { width, height } = getWindowSizes();
@@ -162,35 +205,52 @@ export class ContentedViewCmp implements OnInit, OnDestroy {
     }
   }
 
-  public scrollContent(content: Content) {
-    _.delay(() => {
-      let id = `MEDIA_VIEW_${this.restrictContentId}`;
-      let el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView(true);
-        window.scrollBy(0, -30);
-      }
-    }, 50);
+  public closeViewer() {
+    const opener = this.opener;
+    this.opener = undefined;
+    this.visible = false;
+    this.pendingSeek = undefined;
+    if (opener?.isConnected) {
+      afterNextRender(
+        () => {
+          if (!this.visible && opener.isConnected) {
+            opener.focus();
+          }
+        },
+        { injector: this.injector }
+      );
+    }
   }
 
-  public clickedScreen(evt: ScreenClickEvent, count: number = 0) {
+  public clickedScreen(evt: ScreenClickEvent) {
     if (!this.content) return;
 
-    // These screens are associated with the currently selected content
-    const findVideo = (attempt = 0) => {
-      const videoEl = <HTMLVideoElement>document.getElementById(`VIDEO_${this.content?.id}`);
-      if (videoEl) {
-        videoEl.currentTime = evt.screen?.parseSecondsFromScreen() || 0;
-        videoEl.play();
-        return;
-      }
+    if (evt.action === ScreenAction.VIEW) {
+      this.stillDialog = this.dialog.open(ScreenDialog, {
+        data: { screen: evt.screen, screens: evt.screens ?? [evt.screen] },
+        width: 'min(90vw, 1100px)',
+        maxWidth: '100vw',
+        maxHeight: '90dvh',
+      });
+      return;
+    }
 
-      if (attempt < 50) {
-        // 50 attempts * 100ms = 5 seconds
-        setTimeout(() => findVideo(attempt + 1), 100);
-      }
-    };
-    findVideo();
+    this.pendingSeek = { url: this.content.fullUrl, seconds: evt.screen.timeSeconds };
+    if (this.video) {
+      this.playPendingScreen(this.video.nativeElement);
+    }
+  }
+
+  public playPendingScreen(video: HTMLVideoElement) {
+    const seek = this.pendingSeek;
+    if (!seek || video.getAttribute('src') !== seek.url || video.readyState < 1) {
+      return;
+    }
+    this.pendingSeek = undefined;
+    video.currentTime = Number.isFinite(video.duration) ? Math.min(seek.seconds, video.duration) : seek.seconds;
+    // Autoplay policy may reject the play once metadata finishes asynchronously.
+    // The seek is still applied and the native controls remain available.
+    void video.play()?.catch(() => undefined);
   }
 
   // Kinda just need the ability to get the task info from the server

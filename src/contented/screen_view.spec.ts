@@ -10,7 +10,7 @@ import { Router } from '@angular/router';
 
 import { ContentedService } from '../contented/contented_service';
 import { ContentedModule } from '../contented/contented_module';
-import { Screen } from '../contented/screen';
+import { Screen, ScreenAction } from '../contented/screen';
 import { ScreensCmp } from '../contented/screens.cmp';
 import { Container } from '../contented/container';
 import { ApiDef } from '../contented/api_def';
@@ -114,5 +114,26 @@ describe('TestingScreensCmp', () => {
       content_id: 1,
     });
     expect(s2.parseSecondsFromScreen()).toEqual(0, 'No time should not error');
+  });
+
+  it('appends a second page and keeps viewing and playback as distinct actions', () => {
+    fixture.componentRef.setInput('contentId', 32);
+    fixture.detectChanges();
+
+    const [first, second] = MockData.getScreens().results;
+    const url = ApiDef.contented.contentScreens.replace('{mcID}', '32');
+    httpMock.expectOne(url).flush({ total: 2, results: [first] });
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('button[mat-button]')?.click();
+    httpMock.expectOne(req => req.url === url && req.params.get('page') === '2').flush({ total: 2, results: [second] });
+    fixture.detectChanges();
+
+    const actions: ScreenAction[] = [];
+    comp.screenClick.subscribe(event => actions.push(event.action));
+    el.querySelector<HTMLButtonElement>('button.screen-still')?.click();
+    el.querySelector<HTMLButtonElement>('button.screen-time')?.click();
+
+    expect(el.querySelectorAll('.screen').length).toEqual(2);
+    expect(actions).toEqual([ScreenAction.VIEW, ScreenAction.PLAY_SCREEN]);
   });
 });

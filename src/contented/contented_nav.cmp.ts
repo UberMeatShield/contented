@@ -6,11 +6,12 @@ import {
   ViewChild,
   EventEmitter,
   ChangeDetectionStrategy,
+  inject,
 } from '@angular/core';
-import { ContentedService } from './contented_service';
+import { DOCUMENT } from '@angular/common';
+import { canEdit } from '../app/edit_access';
 import { Container, getFavorites } from './container';
 import { GlobalNavEvents, NavEventMessage } from './nav_events';
-import { MatRipple } from '@angular/material/core';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { FormControl } from '@angular/forms';
 import type { Observable } from 'rxjs';
@@ -21,11 +22,11 @@ import _ from 'lodash';
 @Component({
   selector: 'contented-nav',
   templateUrl: 'contented_nav.ng.html',
+  styleUrl: 'contented_nav.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContentedNavCmp implements OnInit {
-  @ViewChild(MatRipple) ripple: MatRipple | undefined;
   @ViewChild(MatAutocomplete) matAutocomplete: MatAutocomplete | undefined;
   @Input() navEvts: EventEmitter<NavEventMessage> | undefined;
   @Input() loading: boolean = false;
@@ -37,8 +38,19 @@ export class ContentedNavCmp implements OnInit {
   public containerFilter = new FormControl<string | null>('');
   public filteredContainers: Observable<Container[]>;
   public favoriteContainer: Container | undefined;
+  readonly allowEditing = canEdit(inject(DOCUMENT));
+  readonly shortcuts = [
+    { key: 'w', label: 'Previous collection' },
+    { key: 's', label: 'Next collection' },
+    { key: 'a', label: 'Previous item' },
+    { key: 'd', label: 'Next item' },
+    { key: 'e', label: 'Open viewer' },
+    { key: 'q', label: 'Close viewer' },
+    { key: 'f', label: 'Load more' },
+    { key: 'x', label: 'Download selected item' },
+  ];
 
-  constructor(public _contentedService: ContentedService) {
+  constructor() {
     this.favoriteContainer = getFavorites();
     this.filteredContainers = this.containerFilter.valueChanges.pipe(
       startWith(''),
@@ -90,51 +102,20 @@ export class ContentedNavCmp implements OnInit {
     }
   }
 
-  getOffset(element: HTMLElement) {
-    if (!element.getClientRects().length) {
-      return { top: 0, left: 0 };
-    }
-
-    let rect = element.getBoundingClientRect();
-    let win = element.ownerDocument.defaultView;
-    return {
-      top: rect.top + window.pageYOffset,
-      left: rect.left + window.pageXOffset,
-    };
-  }
-
   // On the document keypress events, listen for them (probably need to set them only to component somehow)
   @HostListener('document:keyup', ['$event'])
   public keyPress(evt: KeyboardEvent) {
-    // Adds a ripple effect on the buttons (probably should calculate the +32,+20 on element position
-    // plus padding etc)  The x,y for a ripple is based on the viewport seemingly.
-    if (!/[a-z]/.test(evt.key) && evt.key !== 'Escape') {
-      // We don't want to freak out and lookup #BTN_} etc.
+    if (evt.defaultPrevented || evt.ctrlKey || evt.metaKey || evt.altKey || evt.isComposing) {
       return;
     }
 
-    let nodeName = _.get(evt.target, 'nodeName');
-    let ignoreNodes = ['TEXTAREA', 'INPUT', 'SELECT'];
-    if (nodeName && ignoreNodes.includes(nodeName)) {
+    if (
+      evt.target instanceof HTMLElement &&
+      (evt.target.isContentEditable || evt.target.matches('input, textarea, select, video, audio'))
+    ) {
       return;
     }
     this.handleKey(evt.key);
-
-    let btn = document.getElementById(`BTN_${evt.key}`);
-
-    let pos = btn ? this.getOffset(btn) : { top: 0, left: 0 };
-    if (pos) {
-      // console.log("Position and btn value", pos, btn.val());
-      let x = pos.left + 32;
-      let y = pos.top + 16;
-      let rippleRef = this.ripple?.launch(x, y, {
-        persistent: true,
-        radius: 12,
-      });
-      _.delay(() => {
-        rippleRef?.fadeOut();
-      }, 250);
-    }
   }
 
   public handleKey(key: string) {

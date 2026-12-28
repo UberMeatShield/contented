@@ -18,6 +18,7 @@ import * as _ from 'lodash';
 @Component({
   selector: 'editor-content-cmp',
   templateUrl: './editor_content.ng.html',
+  styleUrl: './editor_content.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

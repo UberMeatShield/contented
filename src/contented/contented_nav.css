@@ -1,0 +1,129 @@
+.contented-nav-cmp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding: 4px clamp(8px, 2vw, 24px);
+  border-bottom: 1px solid var(--sys-outline-variant, #d8dee8);
+  background: var(--sys-surface-container-lowest, white);
+  color: var(--sys-on-surface, #192237);
+}
+
+.nav-brand,
+.nav-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav-brand {
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  color: var(--sys-on-primary, white);
+  background: var(--sys-primary, #2257aa);
+}
+
+.brand-mark mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 2px;
+}
+
+.nav-links a {
+  padding: 0 9px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--sys-on-surface-variant, #455065);
+}
+
+.nav-links a:hover,
+.nav-links .current {
+  background: var(--sys-secondary-container, #e1e9fa);
+  color: var(--sys-on-secondary-container, #152742);
+}
+
+.nav-spacer {
+  flex: 1;
+}
+
+.nav-title {
+  overflow: hidden;
+  max-width: 24rem;
+  color: var(--sys-on-surface-variant, #455065);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.container-search-form {
+  width: min(14rem, 26vw);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.container-nav-search {
+  width: 100%;
+}
+
+kbd {
+  float: inline-end;
+  padding-inline: 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+@media (max-width: 620px) {
+  .contented-nav-cmp {
+    position: relative;
+    gap: 4px;
+  }
+
+  .nav-spacer,
+  .nav-title {
+    display: none;
+  }
+
+  .nav-brand {
+    gap: 5px;
+    font-size: 0.9375rem;
+  }
+
+  .nav-links a {
+    padding-inline: 6px;
+  }
+
+  .contented-nav-cmp > button {
+    --mdc-icon-button-state-layer-size: 36px;
+    --mat-icon-button-touch-target-size: 36px;
+  }
+
+  .contented-nav-cmp > mat-progress-spinner {
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block-end: 2px;
+  }
+
+  .container-search-form {
+    order: 1;
+    width: 100%;
+  }
+}

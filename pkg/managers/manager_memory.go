@@ -118,7 +118,13 @@ func (cm ContentManagerMemory) SearchContent(sr ContentQuery) (*models.Contents,
 	offset, end := GetOffsetEnd(sr.Page, sr.PerPage, count)
 
 	// Finally sort any content that is matching so that pagination will work
-	sort.SliceStable(mc_arr, models.GetContentSort(mc_arr, sr.Order))
+	less := models.GetContentSort(mc_arr, sr.Order)
+	sort.Slice(mc_arr, func(i, j int) bool {
+		if forward, reverse := less(i, j), less(j, i); forward != reverse {
+			return forward
+		}
+		return mc_arr[i].ID < mc_arr[j].ID
+	})
 	if sr.Direction == "desc" {
 		mc_arr = mc_arr.Reverse()
 	}
@@ -143,6 +149,7 @@ func (cm ContentManagerMemory) tagSearch(contents *models.Contents, tags []strin
 			for _, tag := range tags {
 				if content.HasTag(tag) {
 					filteredContents = append(filteredContents, content)
+					break
 				}
 			}
 		}
@@ -541,7 +548,16 @@ func (cm ContentManagerMemory) ListScreens(sq ScreensQuery) (*models.Screens, in
 		}
 	}
 	// Potentially text search the screens
-	sort.SliceStable(s_arr, models.GetScreensSort(s_arr, sq.Order))
+	less := models.GetScreensSort(s_arr, sq.Order)
+	sort.Slice(s_arr, func(i, j int) bool {
+		if less(i, j) {
+			return true
+		}
+		if less(j, i) {
+			return false
+		}
+		return s_arr[i].ID < s_arr[j].ID
+	})
 	if sq.Direction == "desc" {
 		s_arr = s_arr.Reverse()
 	}

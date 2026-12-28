@@ -1,16 +1,29 @@
-<h2 mat-dialog-title>{{ contentContainer.src || 'Content Viewer' }}</h2>
-<mat-dialog-content #SearchContent class="search-dialog">
-  @if (sizeCalculated) {
-    <div class="content-viewer-container">
-      <contented-view
-        [content]="contentContainer"
-        [visible]="true"
-        [forceWidth]="forceWidth"
-        [forceHeight]="forceHeight"></contented-view>
-    </div>
-  }
-</mat-dialog-content>
+<header class="search-dialog-heading">
+  <h2 mat-dialog-title [title]="contentContainer.src">{{ contentContainer.src || 'Content Viewer' }}</h2>
+  <a
+    mat-icon-button
+    [href]="contentContainer.fullUrl"
+    target="_blank"
+    rel="noopener"
+    aria-label="Open media in a new tab"
+    title="Open media in a new tab">
+    <mat-icon>open_in_new</mat-icon>
+  </a>
+  <button
+    mat-icon-button
+    mat-dialog-close
+    cdkFocusInitial
+    type="button"
+    aria-label="Close preview"
+    title="Close preview">
+    <mat-icon>close</mat-icon>
+  </button>
+</header>
 
-<mat-dialog-actions align="end">
-  <button mat-raised-button mat-dialog-close>Close</button>
-</mat-dialog-actions>
+<mat-dialog-content class="search-media">
+  <contented-view
+    [content]="contentContainer"
+    [visible]="true"
+    [compactVideo]="true"
+    [inDialog]="true"></contented-view>
+</mat-dialog-content>

@@ -8,34 +8,94 @@ $color-sec: orange;
 
 body {
     margin: 0;
+    color: var(--sys-on-surface, #192237);
+    background: var(--sys-surface, #f8f9fc);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
-.container-cmp, .favorites-cmp {
-    height: 100%;
-    width: 100%;
-    .cnt-contents {
-       display: flex;
-       flex-wrap: wrap;
-    }
-
-    .preview-content {
-      flex-shrink: 0;
-      margin: 2px;
-
-      &:hover {
-        border: 1px solid $color-pri;
-        border-radius: 3px;
-      }
-    }
+.library-page {
+    max-inline-size: 112rem;
+    margin-inline: auto;
+    padding: 8px clamp(8px, 2vw, 24px) 16px;
+    min-width: 0;
 }
 
-.primary-card {
-    margin: 0.5rem 0.25rem 0 0.25rem;
-    mat-card-header {
-        border-top: 2px solid $color-pri;
-        border-radius: 3px;
-        background-color: color.adjust($color-pri, $lightness: 20%) !important;
-        margin-bottom: 0.25rem;
-        padding: 6px 4px 6px 4px;
+.library-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+
+    h1 {
+        margin: 0;
+        font-size: clamp(1.35rem, 3vw, 1.8rem);
+        font-weight: 720;
+        letter-spacing: -0.035em;
+    }
+
+    p {
+        margin: 2px 0;
+        color: var(--sys-on-surface-variant, #455065);
+        font-size: 0.875rem;
+    }
+}
+
+.library-panel,
+.library-message {
+    border: 1px solid var(--sys-outline-variant, #d8dee8);
+    border-radius: 10px;
+    background: var(--sys-surface-container-lowest, white);
+    min-width: 0;
+}
+
+.library-message {
+    padding: 8px 12px;
+    margin: 6px 0;
+    color: var(--sys-on-surface-variant, #455065);
+}
+
+.library-field {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 36px;
+    padding-inline: 8px;
+    border: 1px solid var(--sys-outline-variant, #d8dee8);
+    border-radius: 8px;
+    background: var(--sys-surface-container-lowest, white);
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+
+    &:focus-within {
+        outline: 2px solid var(--sys-primary, #2257aa);
+        outline-offset: -2px;
+    }
+}
+
+.library-paginator {
+    background: transparent !important;
+    max-width: 100%;
+    --mat-paginator-container-size: 42px;
+    --mat-paginator-form-field-container-height: 32px;
+}
+
+.media-grid {
+    display: grid;
+    grid-template-columns: var(--media-grid-template, repeat(auto-fill, minmax(min(100%, var(--media-grid-min, 148px)), 1fr)));
+    gap: 6px;
+}
+
+@media (max-width: 560px) {
+    .media-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--media-grid-min, 108px)), 1fr));
+    }
+
+    .library-paginator .mat-mdc-paginator-range-label {
+        margin-inline: 4px;
     }
 }
 
@@ -65,29 +125,6 @@ body {
     display: inline-block !important;
 }
 
-.video-view {
-    width: 100%;
-    display: flex;
-}
-
-.video-view-screens {
-    margin-top: 30px;
-}
-
-.video-encoding, .video-resolution, .video-duration {
-    margin-left: 2rem;
-    font-size: 0.8rem;
-}
-
-.video-title {
-    margin-left: 2rem;
-}
-
-
-.content-screens {
-    display: flex;
-}
-
 .contented-view {
   margin-bottom: 3rem;
   display: flex;
@@ -109,50 +146,8 @@ body {
     background-color: $color-pri !important;
 }
 
-// Might want to make this different than the top level browse component
-.search-cmp {
-    height: 100%;
-    .search-results {
-       display: flex;
-       flex-wrap: wrap;
-    }
-    .preview-content {
-      // flex-shrink: 0;
-      margin: 5px;
-    }
-    .search-result {
-       margin-top: 1rem;
-       margin-left: 0.5rem;
-       border: 1px solid $color-pri;
-    }
-}
-
 .search-field {
     width: 60%;
-}
-
-.search-form {
-    display: flex;
-
-    .search-tags {
-        width: 55%;
-    }
-    .search-type-selector {
-        width: 10%;
-        margin-top: 0.45rem;
-        margin-left: 1rem;
-    }
-    .search-paginator {
-        width: 30%;
-    }
-}
-
-.search-paginator {
-    display: flex;
-    width: 100%;
-    .mat-mdc-form-field-subscript-wrapper {
-        height: 0px;
-    }
 }
 
 .container-contents {
@@ -160,54 +155,6 @@ body {
         padding: 0 3px;
     }
 }
-
-// Navigation and 
-.container-bar {
-    display: flex;
-    flex-wrap: wrap;
-    margin: 0 0 5px 0;
-    padding: 0px !important;
-    border: 1px solid #aaa;
-    border-radius: 3px;
-
-    .mat-mdc-form-field-hint-wrapper {
-        padding: 0px;
-        display: none;
-    }
-    .mat-mdc-form-field-subscript-wrapper {
-        display: none;
-    }
-    .container-bar-controls {
-        display: flex;
-    }
-    .container-preview-loc {
-        width: $thumbWidth;
-        height: $thumbHeight;
-    }
-}
-
-.container-bar-no-border {
-    @extend .container-bar;
-    border: 0px;
-}
-
-.container-preview-large {
-    width: $thumbWidth * 2;
-    height: $thumbHeight * 2;
-}
-
-.container-preview-img {
-    object-fit: contain;
-    width: 100%;
-    height: 100%;
-}
-
-.container-bar-info {                    
-    margin-top: 10px;
-    display: flex;                       
-    flex-wrap: wrap;                     
-}                                        
-                                         
 
 .container-search-form {
     font-size: 10px;
@@ -220,12 +167,6 @@ body {
     }
 }
 
-// The toolbar also has a lot of wasted space
-.contented-nav-cmp {
-    height: 38px;
-    border-bottom: 1px solid $color-pri; 
-}                                        
-                                         
 .container-contents {                    
     .mat-card-subtitle{                 
         margin-bottom: 0px;              
@@ -237,12 +178,6 @@ body {
                                          
 .container-meta {                        
   padding: 0 !important;                 
-}                                        
-                                         
-.bar-spacer {                            
-  margin-left: 1.5rem;                   
-  margin-top: 0.45rem;
-  display: flex;
 }                                        
                                          
 .search-dialog {                        
@@ -294,6 +229,28 @@ body {
     display: block;
 }
 
+.contented-view {
+    .content-full-view {
+        max-width: 100%;
+    }
+
+    .content-video {
+        width: 100%;
+        max-height: min(45vh, 500px);
+        aspect-ratio: 16 / 9;
+        background: #101623;
+    }
+
+    .content-video-screens {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+.content-view-fullscreen {
+    padding-inline: clamp(8px, 2vw, 24px);
+}
+
 .nav-button {
     flex-shrink: 0;
     min-width: 48px;
@@ -334,15 +291,6 @@ body {
     justify-content: flex-end;
 }
 
-// Content viewer container for search dialog
-.content-viewer-container {
-    height: 100%;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}                                        
-                                         
 .current-item {                          
   margin: 0 0 2rem 0;                    
 }                                        
@@ -365,133 +313,22 @@ body {
     margin-top: 3rem;
 }
 
-.video-overlay {
-  position: relative;
-  display: inline-block;
-  cursor: pointer;
-  margin: 30px;
-
-  &:before {
-    position:absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    -webkit-transform: translate(-50%, -50%);
-    content: "\25B6";
-    // font-family: "FontAwesome";
-    font-size: 50px;
-    color: #fff;
-    opacity: .8;
-    text-shadow: 0px 0px 30px rgba(0, 0, 0, 0.5);
-  }
-  &:hover:before {
-    color: #eee;
-  }
-}
-
-.content-duplicate {
-    @extend .video-overlay;
-    background-color: color.adjust($color-sec, $lightness: -15%);
-
-    &:before {
-      content: "Duplicate";
-      color: color.adjust($color-sec, $lightness: -15%);
-    }
-    &:hover:before {
-      color: color.adjust($color-sec, $lightness: -25%);
-    }
-}
-
-.video-overlay:hover {
-    background: color.adjust($color-pri, $lightness: 20%);
-}
-
-.content-duplicate:hover {
-    background: color.adjust($color-sec, $lightness: -20%) !important;
-}
-
 .full-view-img {
     object-fit: contain;
     width: 100%;
     height: 100%;
 }
 
-.preview-img {
-    object-fit: contain;
-    width: 100%;
-    height: 100%;
-
-  &:hover {
-    background-color: color.adjust($color-pri, $lightness: 40%);
-    cursor: pointer;
-  }
-}
-
-.preview-type {
-    display: none;
-}
-
-// Based on content.shouldUseTypedPreview()
-.preview-isvideocam, .preview-isarticle {
-    background: 1px solid color.adjust($color-sec, $lightness: 20%);
-    .preview-type {
-        display: flex;
-    }
-    .preview-img {
-        display: none;
-    }
-}
-
 .contented-view-controls {
     display: block;
     margin-bottom: 0.5rem;
 }
-// Might need to change how it works in layout
-.content-screens {
-   display: flex; 
-   flex-wrap: wrap;
-}
-
 .screen-dialog {
     display: flex;
 }
 
-
-.screen {
-    position: relative;
-    display: inline-block;
-    cursor: pointer;
-
-    .screen-img {
-        object-fit: contain;
-        width: 100%;
-        height: 100%;
-    }
-
-    .screen-time {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 0, 0, 0.5);
-        color: #fff;
-
-        cursor: pointer;
-        //pointer-events: none; // Allows clicks to pass through to underlying elements
-        &:hover {
-            color: $color-pri;
-        }
-    }
-}
-
 .current-content-cnt {
   margin: 0 0 0.1rem 0;
-}
-
-.current-content {                           
-    border: solid 1px $color-pri;
-    background-color: color.adjust($color-pri, $lightness: 35%);
-    border-radius: 2px;
 }
 
 .full-text-editor {
