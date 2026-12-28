@@ -11,6 +11,8 @@ After UI changes, also run `make typescript` and then `make ui-check` with the a
 
 The Node version is in `.nvmrc`. If `node -v` does not match it, run `source ~/.nvm/nvm.sh && nvm use` before any `yarn`, `ng`, or `make` command in that shell.
 
+Every part of a chained command has to match `.cursor/permissions.json`, or the whole command prompts. Put scratch files in `/tmp`, do not define shell functions, and run anything that needs approval (such as `sudo` or another `rm`) as its own command.
+
 Do not build or run Docker images to check ordinary changes. The one container used day to day is Postgres: `docker compose up -d db`.
 
 When a change affects the image (`Dockerfile`, Go/Node/ffmpeg versions, static file paths), make it work locally first. Build and check the image once, as the last step.
