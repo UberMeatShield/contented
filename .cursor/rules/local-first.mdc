@@ -7,6 +7,8 @@ alwaysApply: true
 
 Run builds, tests, and the app directly on the Mac with the local Go, Node/yarn, and ffmpeg. Use the `make` targets such as `make test-fast`, `make ngtest`, and `make dev`.
 
+After UI changes, also run `make typescript` and then `make ui-check` with the app running.
+
 The Node version is in `.nvmrc`. If `node -v` does not match it, run `source ~/.nvm/nvm.sh && nvm use` before any `yarn`, `ng`, or `make` command in that shell.
 
 Do not build or run Docker images to check ordinary changes. The one container used day to day is Postgres: `docker compose up -d db`.

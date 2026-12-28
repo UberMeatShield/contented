@@ -1,6 +1,6 @@
 # Contented architecture
 
-This is a map of the current Gin/GORM + Angular 19 app. It describes what the code does now, not the older Buffalo layout.
+This is a map of the current Gin/GORM + Angular 22 app. It describes what the code does now, not the older Buffalo layout.
 
 ## Runtime shape
 
@@ -30,7 +30,7 @@ flowchart LR
 | `pkg/utils` | Filesystem discovery, ffmpeg preview/encode, in-memory store |
 | `pkg/worker` | In-process `TaskQueue` channels |
 | `pkg/test_common` | Shared test setup and fixture helpers |
-| `src/` | Angular 19 NgModule SPA |
+| `src/` | Angular 22 NgModule SPA |
 
 ## Memory vs database
 
