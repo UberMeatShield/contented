@@ -1,22 +1,45 @@
-<div class="contented-view-cmp">
+<div class="contented-view-cmp" [class.compact-view-shell]="isCompactVideo">
   @if (visible) {
-    <div class="contented-view" id="MEDIA_VIEW_{{ restrictContentId }}">
-      <!-- swap the terms here and make content into 'content' -->
-      <div class="close-icon-container">
-        @if (content?.isVideo()) {
+    <div
+      #viewer
+      class="contented-view"
+      [class.compact-video]="isCompactVideo"
+      [class.dialog-view]="inDialog"
+      [class.library-panel]="isCompactVideo && !inDialog"
+      [attr.role]="isCompactVideo ? 'region' : null"
+      [attr.aria-label]="isCompactVideo ? 'Video preview' : null"
+      [attr.tabindex]="isCompactVideo ? -1 : null"
+      id="MEDIA_VIEW_{{ restrictContentId }}">
+      @if (content?.isVideo() && !inDialog) {
+        <div class="close-icon-container" [class.preview-heading]="isCompactVideo">
+          @if (isCompactVideo && content; as videoContent) {
+            <h2 [title]="videoContent.src">{{ videoContent.src }}</h2>
+            <button
+              type="button"
+              class="content-open-window"
+              mat-icon-button
+              aria-label="Open video in a new tab"
+              title="Open video in a new tab"
+              (click)="openWindow(videoContent)">
+              <mat-icon>open_in_new</mat-icon>
+            </button>
+          }
           <button type="button" class="close-icon" mat-icon-button aria-label="Close viewer" (click)="closeViewer()">
             <mat-icon>close</mat-icon>
           </button>
-        }
-      </div>
+        </div>
+      }
       @if (content) {
-        <div class="content-full-view" [style.width]="maxWidth + 'px'" [class.content-full-video]="content.isVideo()">
+        <div
+          class="content-full-view"
+          [style.width.px]="isCompactVideo || inDialog ? null : maxWidth"
+          [class.content-full-video]="content.isVideo()">
           @if (content.isImage()) {
             <img
               class="content-img"
               class="full-view-img content-img"
               [src]="content.fullUrl"
-              [style.height]="maxHeight + 'px'" />
+              [style.height.px]="inDialog ? null : maxHeight" />
           }
           <!-- TODO: should the fullscreen for a video should be totally different? -->
           @if (content.isVideo()) {
@@ -35,37 +58,39 @@
             <div class="full-text-editor">
               <!-- Should make it so it just raw loads text info. -->
               <vscode-editor-cmp
-                [style.width]="maxWidth + 'px'"
+                [style.width.px]="inDialog ? null : maxWidth"
                 [editorValue]="content.fullText"
                 [readOnly]="true"></vscode-editor-cmp>
             </div>
           }
-          <div class="contented-view-controls">
-            @if (content) {
-              <button
-                type="button"
-                class="content-open-window"
-                title="Open in a new tab/window and full fullscreen."
-                mat-icon-button
-                (click)="openWindow(content)">
-                <mat-icon>tab</mat-icon>
-              </button>
-            }
-            @if (content.isVideo() && _service.allowEditing) {
-              <button
-                type="button"
-                class="screencap hidden"
-                title="Take a screen at the current video time"
-                [disabled]="taskLoading"
-                (click)="screenshot(content)"
-                mat-icon-button
-                [routerLinkActive]="['show']"
-                [routerLink]="['/ui/editor_content/', content.id]">
-                <mat-icon>screenshot_frame</mat-icon>
-              </button>
-            }
-            {{ content.src }} - ({{ content.content_type }})
-          </div>
+          @if (!isCompactVideo && !inDialog) {
+            <div class="contented-view-controls">
+              @if (content) {
+                <button
+                  type="button"
+                  class="content-open-window"
+                  title="Open in a new tab/window and full fullscreen."
+                  mat-icon-button
+                  (click)="openWindow(content)">
+                  <mat-icon>tab</mat-icon>
+                </button>
+              }
+              @if (content.isVideo() && _service.allowEditing) {
+                <button
+                  type="button"
+                  class="screencap hidden"
+                  title="Take a screen at the current video time"
+                  [disabled]="taskLoading"
+                  (click)="screenshot(content)"
+                  mat-icon-button
+                  [routerLinkActive]="['show']"
+                  [routerLink]="['/ui/editor_content/', content.id]">
+                  <mat-icon>screenshot_frame</mat-icon>
+                </button>
+              }
+              {{ content.src }} - ({{ content.content_type }})
+            </div>
+          }
           @if (!content) {
             <span> No Url selected </span>
           }
@@ -73,6 +98,9 @@
       }
       @if (showScreens && content && content.isVideo()) {
         <div class="content-video-screens">
+          @if (isCompactVideo) {
+            <h3>Stills</h3>
+          }
           <screens-cmp (screenClick)="clickedScreen($event)" [contentId]="content.id"></screens-cmp>
         </div>
       }

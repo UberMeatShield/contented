@@ -1,17 +1,7 @@
 import { Subscription } from 'rxjs';
 import { finalize, debounceTime } from 'rxjs/operators';
 
-import {
-  Input,
-  OnInit,
-  AfterViewInit,
-  Component,
-  ViewChild,
-  Inject,
-  ElementRef,
-  OnDestroy,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Input, OnInit, Component, ViewChild, Inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ContentedService, ContentSearchSchema } from './contented_service';
 import { Content, Tag } from './content';
 import { ActivatedRoute, Router, ParamMap } from '@angular/router';
@@ -191,15 +181,11 @@ export class SearchCmp implements OnInit, OnDestroy {
       });
   }
 
-  /**
-   * Don't really love the dialog, might want to swap this or need to cleanup the dialog
-   * @param mc
-   */
   public fullView(mc: Content) {
     this.dialog.open(SearchDialog, {
       data: mc,
       width: 'min(94vw, 1100px)',
-      height: 'min(94dvh, 850px)',
+      maxHeight: '94dvh',
       maxWidth: '94vw',
     });
   }
@@ -209,39 +195,13 @@ export class SearchCmp implements OnInit, OnDestroy {
   }
 }
 
-// This just doesn't seem like a great approach :(
 @Component({
   selector: 'search-dialog',
   templateUrl: 'search_dialog.ng.html',
+  styleUrl: './search_dialog.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class SearchDialog implements AfterViewInit {
-  public contentContainer: Content;
-
-  public forceHeight: number = 800;
-  public forceWidth: number = 600;
-  public sizeCalculated: boolean = false;
-
-  @ViewChild('SearchContent', { static: true }) searchContent: ElementRef | undefined;
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public mc: Content,
-    public _service: ContentedService
-  ) {
-    // console.log("Mass taker opened with items:", items);
-    this.contentContainer = mc;
-  }
-
-  ngAfterViewInit() {
-    // TODO: Sizing content is a little off and the toolbars are visible based on dialog size
-    setTimeout(() => {
-      let el = this.searchContent?.nativeElement;
-      if (el) {
-        this.forceHeight = el.offsetHeight - 40;
-        this.forceWidth = el.offsetWidth - 40;
-      }
-      this.sizeCalculated = true;
-    }, 100);
-  }
+export class SearchDialog {
+  constructor(@Inject(MAT_DIALOG_DATA) public contentContainer: Content) {}
 }

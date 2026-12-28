@@ -397,6 +397,111 @@ async function checkFilmGallery(page) {
   await page.resize(1400, 1000);
 }
 
+async function findBrowseVideo(contents) {
+  const { results: collections } = await json('/api/containers');
+  for (const film of contents.filter(c => !c.corrupt && c.content_type === 'video/mp4')) {
+    const collectionIndex = collections.findIndex(c => c.id === film.container_id);
+    if (collectionIndex < 0) continue;
+    const { total: stills } = await json(`/api/contents/${film.id}/screens?per_page=1`);
+    if (!stills) continue;
+    const { results } = await json(`/api/containers/${film.container_id}/contents?per_page=200`);
+    const itemIndex = results.findIndex(c => c.id === film.id);
+    if (itemIndex >= 0) return { url: `/ui/browse/${collectionIndex}/${itemIndex}`, title: film.src, stills };
+  }
+}
+
+async function checkVideoViewers(page, film) {
+  if (!film) {
+    console.log('SKIP  Browse and Search video layout: no MP4 fixture with stills');
+    return;
+  }
+  const views = [
+    { name: 'Browse', url: film.url, tiles: 'container-cmp', shell: '.content-browser-cmp',
+      close: '.compact-video .close-icon', dialogs: 0 },
+    { name: 'Search', url: `/ui/search?searchText=${encodeURIComponent(film.title)}`, tiles: '.search-results',
+      shell: 'search-dialog', close: '[aria-label="Close preview"]', dialogs: 1 },
+  ];
+  for (const { name, url, tiles, shell, close, dialogs } of views) {
+    const trigger = `Array.from(document.querySelectorAll('${tiles} .preview-content'))
+      .find(tile => tile.querySelector('.tile-label')?.textContent.trim() === ${JSON.stringify(film.title)})`;
+    const viewer = `${shell} .compact-video`;
+    const still = `${viewer} .screen-still`;
+    for (const [width, height] of [[1400, 900], [390, 844]]) {
+      await page.resize(width, height);
+      await page.goto(url);
+      const tileReady = await page.waitFor(`!!(${trigger})`);
+      check(`${name} has a video tile at ${width}px`, tileReady);
+      if (!tileReady) continue;
+      await page.eval(`(${trigger}).focus()`);
+      await page.key('Enter', 13, { text: '\r' });
+      const layout = await page.waitFor(`(() => {
+        const region = document.querySelector('${viewer}');
+        const dialog = region?.closest('mat-dialog-container');
+        if (dialog && !dialog.matches('.mdc-dialog--open:not(.mdc-dialog--opening)')) return null;
+        const player = region?.querySelector('video')?.getBoundingClientRect();
+        const gallery = region?.querySelector('.content-video-screens')?.getBoundingClientRect();
+        if (!player || !gallery) return null;
+        const dialogBody = region.closest('.mat-mdc-dialog-content');
+        const clip = dialogBody?.getBoundingClientRect();
+        const stills = [...region.querySelectorAll('.screen')].map(el => el.getBoundingClientRect());
+        const visible = stills.filter(r => r.top >= Math.max(0, clip?.top ?? 0) &&
+          r.bottom <= Math.min(innerHeight, clip?.bottom ?? innerHeight) && r.right <= innerWidth).length;
+        return {
+          visible,
+          arranged: ${width === 1400} ? player.right <= gallery.left + 1 : player.bottom <= gallery.top + 1,
+          fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
+            (!dialogBody || (dialogBody.scrollTop === 0 && dialogBody.scrollWidth <= dialogBody.clientWidth))
+        };
+      })()`, result => result?.visible >= Math.min(film.stills, 3) && result.arranged && result.fits);
+      check(`${name} opens the player with complete stills in view at ${width}px`,
+        layout?.visible >= Math.min(film.stills, 3) && layout.arranged && layout.fits, layout);
+      await page.shot(`${name.toLowerCase()}-video-${width}`);
+
+      if (width === 1400 && layout?.visible) {
+        await page.click(still);
+        const count = 'document.querySelectorAll("[role=dialog]").length';
+        check(`${name} still opens a larger view`, await page.waitFor(`${count} === ${dialogs + 1}`));
+        await page.key('Escape', 27);
+        check(`Closing the still keeps the ${name} player open`,
+          await page.waitFor(`${count} === ${dialogs} && document.activeElement?.matches('${still}')`));
+        await page.waitFor(`document.querySelectorAll('.cdk-overlay-backdrop').length === ${dialogs}`);
+        const time = `${viewer} .screen:first-child .screen-time`;
+        const label = await page.eval(`document.querySelector('${time}')?.textContent.trim()`);
+        const seconds = label?.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+        if (seconds > 0) {
+          await page.click(time);
+          check(`${name} timestamp seeks the video`, await page.waitFor(`(() => {
+            const video = document.querySelector('${viewer} video');
+            return video?.readyState >= 1 && video.currentTime >= Math.min(${seconds}, video.duration) - 0.1;
+          })()`, Boolean, 2500));
+        }
+      }
+
+      if (layout) {
+        await page.click(`${shell} ${close}`);
+        check(`Closing ${name} video at ${width}px returns focus to its tile`,
+          await page.waitFor(`!document.querySelector('${viewer}') && document.activeElement === (${trigger})`));
+      }
+    }
+  }
+  await page.resize(1400, 1000);
+}
+
+async function checkSearchTextPreview(page, text) {
+  const tile = `Array.from(document.querySelectorAll('.search-result .preview-content'))
+    .find(el => el.querySelector('.tile-label')?.textContent.trim() === ${JSON.stringify(text.src)})`;
+  await page.resize(390, 844);
+  await page.goto(`/ui/search?searchText=${encodeURIComponent(text.src)}`);
+  if (await page.waitFor(`!!(${tile})`)) {
+    await page.eval(`(${tile}).focus()`);
+    await page.key('Enter', 13, { text: '\r' });
+    check('Search still renders text previews on phones', await page.waitFor(`!!document.querySelector('search-dialog') && (${TEXT}).length > 0`));
+  } else {
+    check('Search still renders text previews on phones', false, text.src);
+  }
+  await page.resize(1400, 1000);
+}
+
 const json = async path => (await fetch(APP + path)).json();
 const contents = (await json('/api/contents?per_page=200')).results;
 const byType = type => contents.find(c => c.content_type.startsWith(type) && !c.corrupt)?.id;
@@ -416,6 +521,8 @@ try {
   await checkPages(page, ids);
   await checkCompactPages(page, ids);
   await checkFilmGallery(page);
+  await checkVideoViewers(page, await findBrowseVideo(contents));
+  await checkSearchTextPreview(page, contents.find(c => c.id === ids.text));
 } finally {
   await chrome.stop();
 }

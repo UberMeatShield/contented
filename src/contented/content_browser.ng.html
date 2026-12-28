@@ -12,7 +12,7 @@
       <p class="library-message no-content">{{ emptyMessage }}</p>
     }
     <favorites-cmp></favorites-cmp>
-    <contented-view></contented-view>
+    <contented-view [compactVideo]="true"></contented-view>
 
     <div class="browse-collections">
       @for (cnt of getVisibleContainers(); track cnt.id) {

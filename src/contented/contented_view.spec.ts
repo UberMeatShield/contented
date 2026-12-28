@@ -92,6 +92,22 @@ describe('TestingContentedViewCmp', () => {
     expect(comp.maxHeight).toEqual(comp.forceHeight, 'Ensure height assignment works');
   });
 
+  it('lets the dialog size its own media and ignores navigation behind it', () => {
+    const image = MockData.getImg();
+    comp.inDialog = true;
+    comp.content = image;
+    comp.visible = true;
+    fixture.detectChanges();
+
+    GlobalNavEvents.selectContent(MockData.getVideo(), new Container({ id: 1 }));
+    GlobalNavEvents.hideFullScreen();
+    fixture.detectChanges();
+
+    expect(comp.visible).toBe(true);
+    expect(comp.content).toBe(image);
+    expect((fixture.nativeElement.querySelector('.full-view-img') as HTMLImageElement).style.height).toBe('');
+  });
+
   // Test that we listen to nav events correctly
   it('Should register nav events', fakeAsync(() => {
     fixture.detectChanges();
@@ -132,11 +148,13 @@ describe('TestingContentedViewCmp', () => {
     });
 
     comp.visible = true;
+    comp.compactVideo = true;
     comp.content = img;
     fixture.detectChanges();
     expect($('.content-video-screens').length).toEqual(0, 'No screens');
     expect($('img').length).toEqual(1, 'We should have an image');
     expect($('video').length).toEqual(0, 'Not a video');
+    expect($('.compact-video').length).toEqual(0, 'Images keep the existing viewer');
 
     comp.content = video;
     fixture.detectChanges();
@@ -145,9 +163,14 @@ describe('TestingContentedViewCmp', () => {
     expect(video.isVideo()).toBe(true, 'It should be a video file');
     fixture.detectChanges();
     expect($('.content-video-screens').length).toEqual(1, 'It should have screens');
+    expect($('.compact-video h2').text()).toBe(video.src);
+    expect($('.compact-video h3').text()).toBe('Stills');
 
     const url = ApiDef.contented.contentScreens.replace('{mcID}', video.id.toString());
     const req = httpMock.expectOne(url);
     req.flush(MockData.getScreens());
+    comp.showScreens = false;
+    fixture.detectChanges();
+    expect($('.compact-video, .content-video-screens').length).toEqual(0);
   });
 });
